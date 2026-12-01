@@ -1,0 +1,48 @@
+/*
+ * Design tokens: the SOURCE. The only place with raw values (colors, sizes, durations).
+ * Themes (themes/light.css, themes/dark.css) refer to the palette here; components use theme tokens
+ * for colors and this scale for sizes. docs/acceptance-criteria/ClientSetup.md CS-1d.
+ */
+:root {
+  /* Glacier palette */
+  --glacier-navy-950: #070d1a;
+  --glacier-navy-900: #0b1426;
+  --glacier-navy-700: #1b2c4b;
+  --glacier-navy-500: #3d5a8a;
+  --glacier-ice-50: #f4f8fd;
+  --glacier-ice-100: #e6eef9;
+  --glacier-ice-300: #b9cfe9;
+  --glacier-ice-500: #7fa6d1;
+  --glacier-gold-500: #e2b659;
+  --glacier-gold-600: #c99a35;
+  --glacier-red-500: #d9604f;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+
+  /* Type */
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.5rem;
+  --font-size-xl: 2.5rem;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+
+  /* Effects */
+  --blur-glass: 1.25rem;
+  --border-width: 1px;
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+}

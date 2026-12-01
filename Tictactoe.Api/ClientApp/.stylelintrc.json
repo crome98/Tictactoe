@@ -1,0 +1,87 @@
+{
+  "extends": [
+    "stylelint-config-standard"
+  ],
+  "plugins": [
+    "stylelint-declaration-strict-value"
+  ],
+  "rules": {
+    "color-no-hex": true,
+    "function-disallowed-list": [
+      "rgb",
+      "rgba",
+      "hsl",
+      "hsla",
+      "hwb",
+      "lab",
+      "lch",
+      "oklab",
+      "oklch",
+      "color",
+      "color-mix"
+    ],
+    "unit-disallowed-list": [
+      "px",
+      "rem",
+      "em",
+      "pt",
+      "pc",
+      "cm",
+      "mm",
+      "in",
+      "ch",
+      "ex"
+    ],
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/",
+        "background",
+        "fill",
+        "stroke",
+        "border",
+        "outline",
+        "box-shadow"
+      ],
+      {
+        "ignoreKeywords": [
+          "transparent",
+          "currentColor",
+          "inherit",
+          "none"
+        ],
+        "ignoreFunctions": false,
+        "disableFix": true
+      }
+    ],
+    "declaration-property-value-disallowed-list": {
+      "/.*/": [
+        "/var\\(--glacier-/"
+      ]
+    },
+    "custom-property-pattern": null,
+    "selector-class-pattern": null,
+    "import-notation": null,
+    "custom-property-empty-line-before": null,
+    "value-keyword-case": null
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/styles/tokens.css"
+      ],
+      "rules": {
+        "color-no-hex": null,
+        "unit-disallowed-list": null,
+        "scale-unlimited/declaration-strict-value": null
+      }
+    },
+    {
+      "files": [
+        "src/styles/themes/*.css"
+      ],
+      "rules": {
+        "declaration-property-value-disallowed-list": null
+      }
+    }
+  ]
+}

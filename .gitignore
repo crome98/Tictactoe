@@ -1,0 +1,26 @@
+# Secrets
+.env
+!.env.example
+
+# Build output
+bin/
+obj/
+
+# Test results
+TestResults/
+*.trx
+coverage*.xml
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+
+# Angular (step 6)
+node_modules/
+Tictactoe.Api/wwwroot/
+Tictactoe.Api/ClientApp/playwright-report/
+Tictactoe.Api/ClientApp/test-results/

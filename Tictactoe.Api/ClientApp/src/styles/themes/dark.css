@@ -1,0 +1,24 @@
+/* Dark theme: same theme tokens as light.css. Applies when the OS prefers dark, or when forced with data-theme="dark". */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-background: var(--glacier-navy-950);
+    --color-surface: var(--glacier-navy-900);
+    --color-border: var(--glacier-navy-700);
+    --color-text: var(--glacier-ice-50);
+    --color-text-muted: var(--glacier-ice-500);
+    --color-accent: var(--glacier-gold-500);
+    --color-danger: var(--glacier-red-500);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: var(--glacier-navy-950);
+  --color-surface: var(--glacier-navy-900);
+  --color-border: var(--glacier-navy-700);
+  --color-text: var(--glacier-ice-50);
+  --color-text-muted: var(--glacier-ice-500);
+  --color-accent: var(--glacier-gold-500);
+  --color-danger: var(--glacier-red-500);
+}

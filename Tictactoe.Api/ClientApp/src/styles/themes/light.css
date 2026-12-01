@@ -1,0 +1,12 @@
+/* Light theme: theme tokens refer to the palette in ../tokens.css, never raw values. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-background: var(--glacier-ice-50);
+  --color-surface: var(--glacier-ice-100);
+  --color-border: var(--glacier-ice-300);
+  --color-text: var(--glacier-navy-900);
+  --color-text-muted: var(--glacier-navy-500);
+  --color-accent: var(--glacier-gold-600);
+  --color-danger: var(--glacier-red-500);
+}

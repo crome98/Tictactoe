@@ -1,0 +1,12 @@
+@import './tokens.css';
+@import './themes/light.css';
+@import './themes/dark.css';
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+}

@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="Tictactoe.Api.FunctionalTests/Tictactoe.Api.FunctionalTests.csproj" />
+  <Project Path="Tictactoe.Api/Tictactoe.Api.csproj" />
+  <Project Path="Tictactoe.Application.UnitTests/Tictactoe.Application.UnitTests.csproj" />
+  <Project Path="Tictactoe.Application/Tictactoe.Application.csproj" />
+  <Project Path="Tictactoe.Domain.UnitTests/Tictactoe.Domain.UnitTests.csproj" />
+  <Project Path="Tictactoe.Domain/Tictactoe.Domain.csproj" />
+  <Project Path="Tictactoe.Infrastructure.IntegrationTests/Tictactoe.Infrastructure.IntegrationTests.csproj" />
+  <Project Path="Tictactoe.Infrastructure/Tictactoe.Infrastructure.csproj" />
+</Solution>
