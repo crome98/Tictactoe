@@ -15,7 +15,16 @@
   --glacier-ice-500: #7fa6d1;
   --glacier-gold-500: #e2b659;
   --glacier-gold-600: #c99a35;
+  --glacier-gold-800: #6b4e0f;
   --glacier-red-500: #d9604f;
+
+  /* Glass: translucent surfaces, edges and shadows (themes pick the light or dark set) */
+  --glacier-glass-light: rgb(255 255 255 / 0.55);
+  --glacier-glass-edge-light: rgb(255 255 255 / 0.8);
+  --glacier-shadow-light: 0 0.5rem 2rem rgb(27 44 75 / 0.15);
+  --glacier-glass-dark: rgb(27 44 75 / 0.45);
+  --glacier-glass-edge-dark: rgb(185 207 233 / 0.18);
+  --glacier-shadow-dark: 0 0.5rem 2rem rgb(0 0 0 / 0.45);
 
   /* Spacing scale */
   --space-1: 0.25rem;
@@ -37,12 +46,16 @@
   --font-size-md: 1rem;
   --font-size-lg: 1.5rem;
   --font-size-xl: 2.5rem;
+  --font-size-title: clamp(1.5rem, 6vw, 2.5rem);
   --font-weight-regular: 400;
   --font-weight-bold: 700;
 
   /* Effects */
   --blur-glass: 1.25rem;
   --border-width: 1px;
+  --focus-ring-width: 2px;
+  --size-touch: 2.75rem;
+  --content-max-width: 40rem;
   --duration-fast: 150ms;
   --duration-normal: 300ms;
 }

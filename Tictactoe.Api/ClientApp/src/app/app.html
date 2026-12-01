@@ -1,4 +1,9 @@
-<main class="shell">
-  <h1 class="title">{{ title }}</h1>
-  <router-outlet />
-</main>
+<div class="shell">
+  <header class="header glass">
+    <h1 class="title">{{ title }}</h1>
+    <app-theme-toggle />
+  </header>
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

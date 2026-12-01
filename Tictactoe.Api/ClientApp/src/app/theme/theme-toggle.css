@@ -1,0 +1,33 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--color-glass-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.toggle:hover {
+  background: var(--color-surface);
+}
+
+.toggle:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--color-accent);
+  outline-offset: var(--space-1);
+}
+
+.icon {
+  width: 60%;
+  height: 60%;
+}

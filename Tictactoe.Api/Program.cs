@@ -34,6 +34,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseDefaultFiles();   // "/" -> index.html
 app.UseStaticFiles();   // the Angular build in wwwroot (ClientSetup.md CS-4); a no-op when there is none
+app.UseRouting();       // after static files: once a route (the fallback below) is chosen, static files would step aside
 
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
@@ -41,7 +42,9 @@ if (app.Environment.IsDevelopment())
 app.MapGamesEndpoints();
 app.MapBotsEndpoints();
 app.MapHub<GameHub>(GameHub.Path);
-// Any other path is a client route: serve index.html so Angular's router handles it. /api and /hubs keep their own 404 (CS-5).
-app.MapFallbackToFile("{*path:regex(^(?!api(/|$)|hubs(/|$)).*$)}", "index.html");
+// Any other path is a client route: serve index.html so Angular's router handles it.
+// Not /api/** or /hubs/** (CS-5), and not paths that look like files ("main-X.js"): a missing file is a real 404,
+// never HTML that a browser would then refuse as a script (CS-4).
+app.MapFallbackToFile("{*path:regex(^(?!api(/|$)|hubs(/|$))(?!.*[.][^/]*$).*$)}", "index.html");
 
 app.Run();

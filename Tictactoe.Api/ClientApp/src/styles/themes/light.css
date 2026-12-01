@@ -7,6 +7,12 @@
   --color-border: var(--glacier-ice-300);
   --color-text: var(--glacier-navy-900);
   --color-text-muted: var(--glacier-navy-500);
-  --color-accent: var(--glacier-gold-600);
+  --color-accent: var(--glacier-gold-800);
   --color-danger: var(--glacier-red-500);
+  --color-glass: var(--glacier-glass-light);
+  --color-glass-border: var(--glacier-glass-edge-light);
+  --shadow-glass: var(--glacier-shadow-light);
+  --gradient-background:
+    radial-gradient(circle at 15% 0%, var(--glacier-ice-300), transparent 55%),
+    radial-gradient(circle at 90% 100%, var(--glacier-ice-100), transparent 50%);
 }

@@ -1,14 +1,30 @@
 .shell {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-6);
-  padding: var(--space-8);
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
 }
 
 .title {
+  min-width: 0;
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-title);
   font-weight: var(--font-weight-bold);
   color: var(--color-accent);
+}
+
+.content {
+  display: block;
 }

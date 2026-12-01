@@ -23,6 +23,32 @@ public class ClientHostingTests
     }
 
     [Theory]
+    [InlineData("main-ABC123.js", "console.log('client');", "text/javascript")]
+    [InlineData("styles-ABC123.css", "body{margin:0}", "text/css")]
+    [InlineData("favicon.ico", "icon-bytes", "image/x-icon")]
+    public async Task CS4_a_built_file_is_served_as_itself_not_as_index_html(string name, string content, string mediaType)
+    {
+        using var app = AppWithClientBuild().WithClientFile(name, content);
+
+        var response = await app.CreateClient().GetAsync($"/{name}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(content, await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task CS4_a_missing_file_with_an_extension_is_a_404_not_the_client_app()
+    {
+        using var app = AppWithClientBuild();
+
+        var response = await app.CreateClient().GetAsync("/main-MISSING.js");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.DoesNotContain("client-build-marker", await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
     [InlineData("/game/123")]
     [InlineData("/some/deep/link")]
     public async Task CS4_an_unknown_client_path_serves_the_client_app_so_its_router_can_handle_it(string path)

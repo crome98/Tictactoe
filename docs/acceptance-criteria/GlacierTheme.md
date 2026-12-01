@@ -1,6 +1,6 @@
 # Glacier theme and app shell — acceptance criteria
 
-**Status:** agreed (2026-12-02)
+**Status:** agreed and implemented (2026-12-02)
 **Requirements:** U1 (liquid-glass, futuristic look), U2 (dark and light, following the OS, with a toggle), U3 (palette "Glacier": navy, ice, gold), U7 (works on a phone). Style sample: https://claude.ai/artifact/Xex8QabLeycJbhxQDsKXbw
 **Tested in:** Vitest for the toggle's behaviour (DOM in, DOM out), Playwright (real browser, real CSS) for everything that needs real styles: OS theme, contrast, reduced motion, phone width. The look itself (how glass feels) is checked by eye, not by a test.
 

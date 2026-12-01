@@ -9,7 +9,7 @@ test.describe('theme follows the OS (TH-1)', () => {
     test.use({ colorScheme: 'dark' });
     test('TH-1 a dark OS gets the dark theme', async ({ page }) => {
       await page.goto('/');
-      expect(await isDark(page)).toBe(true);
+      await expect.poll(() => isDark(page)).toBe(true);
     });
   });
 
@@ -17,7 +17,7 @@ test.describe('theme follows the OS (TH-1)', () => {
     test.use({ colorScheme: 'light' });
     test('TH-1 a light OS gets the light theme', async ({ page }) => {
       await page.goto('/');
-      expect(await isLight(page)).toBe(true);
+      await expect.poll(() => isLight(page)).toBe(true);
     });
   });
 });
@@ -30,11 +30,11 @@ test.describe('toggle', () => {
     await expect(themeToggle(page)).toHaveAccessibleName('Switch to dark theme');
 
     await themeToggle(page).click();
-    expect(await isDark(page)).toBe(true);
+    await expect.poll(() => isDark(page)).toBe(true);
     await expect(themeToggle(page)).toHaveAccessibleName('Switch to light theme');
 
     await themeToggle(page).click();
-    expect(await isLight(page)).toBe(true);
+    await expect.poll(() => isLight(page)).toBe(true);
   });
 
   test('TH-3 after a click, a later OS change does not override the choice', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('toggle', () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.emulateMedia({ colorScheme: 'light' });
 
-    expect(await isDark(page)).toBe(true);
+    await expect.poll(() => isDark(page)).toBe(true);
   });
 
   test('TH-4 the choice is remembered after a reload', async ({ page }) => {
@@ -53,7 +53,7 @@ test.describe('toggle', () => {
 
     await page.reload();
 
-    expect(await isDark(page)).toBe(true);
+    await expect.poll(() => isDark(page)).toBe(true);
     await expect(themeToggle(page)).toHaveAccessibleName('Switch to light theme');
   });
 
@@ -71,7 +71,7 @@ test.describe('toggle', () => {
 
     await themeToggle(page).click();
 
-    expect(await isDark(page)).toBe(true);
+    await expect.poll(() => isDark(page)).toBe(true);
     expect(errors).toEqual([]);
   });
 });
@@ -106,9 +106,9 @@ test.describe('TH-9 keyboard and focus', () => {
 
     const before = await isDark(page);
     await page.keyboard.press('Enter');
-    expect(await isDark(page)).toBe(!before);
+    await expect.poll(() => isDark(page)).toBe(!before);
     await page.keyboard.press('Space');
-    expect(await isDark(page)).toBe(before);
+    await expect.poll(() => isDark(page)).toBe(before);
   });
 });
 

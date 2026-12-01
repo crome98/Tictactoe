@@ -27,6 +27,14 @@ public sealed class TestApp : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Adds a file (e.g. "main.js") to the stand-in client build.</summary>
+    public TestApp WithClientFile(string name, string content)
+    {
+        var webRoot = Directory.CreateDirectory(Path.Combine(ContentRoot, "wwwroot")).FullName;
+        File.WriteAllText(Path.Combine(webRoot, name), content);
+        return this;
+    }
+
     private readonly List<Action<IServiceCollection>> _replacements = new();
 
     /// <summary>Replaces registrations after the app's own (e.g. a repository that always conflicts).</summary>

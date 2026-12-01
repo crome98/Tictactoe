@@ -9,6 +9,12 @@
     --color-text-muted: var(--glacier-ice-500);
     --color-accent: var(--glacier-gold-500);
     --color-danger: var(--glacier-red-500);
+    --color-glass: var(--glacier-glass-dark);
+    --color-glass-border: var(--glacier-glass-edge-dark);
+    --shadow-glass: var(--glacier-shadow-dark);
+    --gradient-background:
+      radial-gradient(circle at 15% 0%, var(--glacier-navy-700), transparent 55%),
+      radial-gradient(circle at 90% 100%, var(--glacier-navy-900), transparent 50%);
   }
 }
 
@@ -21,4 +27,10 @@
   --color-text-muted: var(--glacier-ice-500);
   --color-accent: var(--glacier-gold-500);
   --color-danger: var(--glacier-red-500);
+  --color-glass: var(--glacier-glass-dark);
+  --color-glass-border: var(--glacier-glass-edge-dark);
+  --shadow-glass: var(--glacier-shadow-dark);
+  --gradient-background:
+    radial-gradient(circle at 15% 0%, var(--glacier-navy-700), transparent 55%),
+    radial-gradient(circle at 90% 100%, var(--glacier-navy-900), transparent 50%);
 }

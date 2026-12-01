@@ -5,8 +5,32 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-background);
+  background-color: var(--color-background);
+  background-image: var(--gradient-background);
+  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-family);
   font-size: var(--font-size-md);
+  transition: background-color var(--duration-normal);
+}
+
+/* Liquid glass: any panel gets the look by adding this class (TH-7). */
+.glass {
+  background: var(--color-glass);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--color-glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+/* Reduced motion: every transition and animation is instant (TH-10). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }

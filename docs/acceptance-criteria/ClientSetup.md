@@ -30,6 +30,7 @@
 ## Served by the Api
 
 - **CS-4** When `wwwroot` holds a build, the Api serves it: `/` returns the app's `index.html`, and an unknown non-API path (e.g. `/game/123`) also returns `index.html` so the Angular router can handle it.
+- **CS-4a** A file of the build is served as itself with its own content type (`/main-X.js`, `/styles-X.css`, `/favicon.ico`), never as `index.html`. A path that looks like a file (ends in `.ext`) but does not exist is a `404`, not the client app (otherwise the browser gets HTML where it expects a script). *Added 2026-12-02 after the first real run of the served build found the gap; tested in `Tictactoe.Api.FunctionalTests`.*
 - **CS-5** The fallback never hides the API: an unknown path under `/api/…` still gives the API's `404`, not `index.html`. `/hubs/…` is not caught either.
   *CS-4 and CS-5 are tested in `Tictactoe.Api.FunctionalTests` with a small `index.html` in the temporary content root's `wwwroot`.*
 - **CS-6** Without a `wwwroot` build the Api still starts and the API works (the functional tests and `dotnet run` during development need no client build).
