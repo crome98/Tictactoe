@@ -114,4 +114,37 @@ public class GetGameTests
         Assert.Equal(first.Cells, second.Cells);
         Assert.Equal(seeded.Version, (await _repository.GetAsync(seeded.Id))!.Version);
     }
+
+    [Fact]
+    public async Task WL2_a_won_game_names_the_three_winning_cells_by_index()
+    {
+        var seeded = await _repository.SeedAsync(GameSeeds.NewFriendGame(), (0, 2), (0, 0), (1, 1), (0, 1), (2, 0));
+
+        var game = await GetGame().ExecuteAsync(new GetGameRequest(seeded.Id));
+
+        Assert.Equal(GameStatus.Won, game.Status);
+        Assert.Equal(new[] { 2, 4, 6 }, game.WinningCells);
+    }
+
+    [Fact]
+    public async Task WL1_a_move_that_completes_two_lines_names_the_cells_of_both()
+    {
+        var seeded = await _repository.SeedAsync(GameSeeds.NewFriendGame(),
+            (0, 1), (1, 1), (0, 2), (1, 2), (1, 0), (2, 2), (2, 0), (2, 1), (0, 0));
+
+        var game = await GetGame().ExecuteAsync(new GetGameRequest(seeded.Id));
+
+        Assert.Equal(GameStatus.Won, game.Status);
+        Assert.Equal(new[] { 0, 1, 2, 3, 6 }, game.WinningCells);
+    }
+
+    [Fact]
+    public async Task WL2_a_game_without_a_winner_has_no_winning_cells()
+    {
+        var seeded = await _repository.SeedAsync(GameSeeds.NewFriendGame(), (1, 1));
+
+        var game = await GetGame().ExecuteAsync(new GetGameRequest(seeded.Id));
+
+        Assert.Null(game.WinningCells);
+    }
 }

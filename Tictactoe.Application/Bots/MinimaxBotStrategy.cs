@@ -48,7 +48,7 @@ internal sealed class MinimaxBotStrategy : IBotStrategy
     /// </summary>
     private static int Score(Board board, Marker justMoved, Marker me, int depth)
     {
-        if (board.HasLine(justMoved))
+        if (board.HasWinningLine(justMoved))
             return justMoved == me ? WinScore - depth : depth - WinScore;
         if (board.IsFull())
             return 0;

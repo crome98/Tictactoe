@@ -14,8 +14,8 @@ public class BoardTests
 
         Assert.Equal(9, board.EmptyPositions().Count);
         Assert.False(board.IsFull());
-        Assert.False(board.HasLine(Marker.X));
-        Assert.False(board.HasLine(Marker.O));
+        Assert.False(board.HasWinningLine(Marker.X));
+        Assert.False(board.HasWinningLine(Marker.O));
     }
 
     [Fact]
@@ -104,8 +104,8 @@ public class BoardTests
             (cells[2], cells[3], Marker.O),
             (cells[4], cells[5], Marker.O));
 
-        Assert.True(board.HasLine(Marker.O));
-        Assert.False(board.HasLine(Marker.X));
+        Assert.True(board.HasWinningLine(Marker.O));
+        Assert.False(board.HasWinningLine(Marker.X));
     }
 
     [Fact]
@@ -113,14 +113,14 @@ public class BoardTests
     {
         var board = Place((0, 0, Marker.X), (0, 1, Marker.O), (0, 2, Marker.X));
 
-        Assert.False(board.HasLine(Marker.X));
-        Assert.False(board.HasLine(Marker.O));
+        Assert.False(board.HasWinningLine(Marker.X));
+        Assert.False(board.HasWinningLine(Marker.O));
     }
 
     [Fact]
     public void Empty_cells_never_count_as_a_line()
     {
-        Assert.False(Board.Empty.HasLine(Marker.None));
+        Assert.False(Board.Empty.HasWinningLine(Marker.None));
     }
 
     [Fact]
@@ -134,8 +134,8 @@ public class BoardTests
 
         Assert.True(board.IsFull());
         Assert.Empty(board.EmptyPositions());
-        Assert.False(board.HasLine(Marker.X));
-        Assert.False(board.HasLine(Marker.O));
+        Assert.False(board.HasWinningLine(Marker.X));
+        Assert.False(board.HasWinningLine(Marker.O));
     }
 
     [Fact]

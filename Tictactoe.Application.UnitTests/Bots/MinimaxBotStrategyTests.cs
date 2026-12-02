@@ -87,13 +87,13 @@ public class MinimaxBotStrategyTests
             foreach (var xMove in board.EmptyPositions())
             {
                 var afterX = board.With(xMove, Marker.X);
-                if (afterX.HasLine(Marker.X))
+                if (afterX.HasWinningLine(Marker.X))
                     Assert.Fail($"X won. Board before X's move had {9 - board.EmptyPositions().Count} markers.");
                 if (afterX.IsFull()) { gamesPlayed++; continue; }
 
                 var oMove = await ChooseAsync(afterX, Marker.O);
                 var afterO = afterX.With(oMove, Marker.O);
-                if (afterO.HasLine(Marker.O) || afterO.IsFull()) { gamesPlayed++; continue; }
+                if (afterO.HasWinningLine(Marker.O) || afterO.IsFull()) { gamesPlayed++; continue; }
 
                 await PlayAllFrom(afterO);
             }

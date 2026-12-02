@@ -12,6 +12,7 @@ export function aGame(overrides: Partial<GameDto> = {}): GameDto {
     currentTurn: Marker.X,
     status: GameStatus.InProgress,
     winnerId: undefined,
+    winningCells: undefined,
     isBotTurn: false,
     version: 0,
     ...overrides,

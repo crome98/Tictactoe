@@ -42,19 +42,18 @@ public sealed class Board : IEquatable<Board>
         return new Board(cells);
     }
 
-    public bool HasLine(Marker marker)
-    {
-        if (marker == Marker.None) return false;
+    public bool HasWinningLine(Marker marker) => CompletedLines(marker).Any();
 
-        for (var i = 0; i < Size; i++)
-        {
-            if (IsLine(marker, row: i, col: 0, dRow: 0, dCol: 1)) return true;   // row i
-            if (IsLine(marker, row: 0, col: i, dRow: 1, dCol: 0)) return true;   // column i
-        }
-
-        return IsLine(marker, row: 0, col: 0, dRow: 1, dCol: 1)                 // main diagonal
-            || IsLine(marker, row: 0, col: Size - 1, dRow: 1, dCol: -1);        // anti-diagonal
-    }
+    /// <summary>
+    /// The cells of every line this marker has completed, each cell once, row by row.
+    /// More than one line is possible when a single move completes two at once.
+    /// </summary>
+    public IReadOnlyList<Position> WinningPositions(Marker marker) =>
+        CompletedLines(marker)
+            .SelectMany(line => line)
+            .Distinct()
+            .OrderBy(at => at.Row * Size + at.Col)
+            .ToList();
 
     public bool IsFull() => EmptyPositions().Count == 0;
 
@@ -83,12 +82,23 @@ public sealed class Board : IEquatable<Board>
         return new Board(grid);
     }
 
-    private bool IsLine(Marker marker, int row, int col, int dRow, int dCol)
+    private IEnumerable<IReadOnlyList<Position>> CompletedLines(Marker marker) =>
+        marker == Marker.None
+            ? []
+            : Lines.Where(line => line.All(at => _cells[at.Row, at.Col] == marker));
+
+    /// <summary>Every row, every column and both diagonals.</summary>
+    private static readonly IReadOnlyList<IReadOnlyList<Position>> Lines = BuildLines();
+
+    private static IReadOnlyList<IReadOnlyList<Position>> BuildLines()
     {
-        for (var step = 0; step < Size; step++)
-            if (_cells[row + step * dRow, col + step * dCol] != marker)
-                return false;
-        return true;
+        var steps = Enumerable.Range(0, Size).ToList();
+        var lines = new List<IReadOnlyList<Position>>();
+        lines.AddRange(steps.Select(row => (IReadOnlyList<Position>)steps.Select(col => new Position(row, col)).ToList()));
+        lines.AddRange(steps.Select(col => (IReadOnlyList<Position>)steps.Select(row => new Position(row, col)).ToList()));
+        lines.Add(steps.Select(i => new Position(i, i)).ToList());
+        lines.Add(steps.Select(i => new Position(i, Size - 1 - i)).ToList());
+        return lines;
     }
 
     private void EnsureOnBoard(Position at)

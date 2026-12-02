@@ -116,6 +116,30 @@ public sealed class GamesApiTests : IDisposable
         Assert.All((await BodyOf(response)).GetProperty("cells").EnumerateArray(), cell => Assert.Equal("None", cell.GetString()));
     }
 
+    private static async Task<JsonElement> MoveAsync(HttpClient client, Guid id, int row, int col) =>
+        (await BodyOf(await client.PostAsync($"/api/games/{id}/moves", Json($$"""{ "row": {{row}}, "col": {{col}} }"""))))
+            .GetProperty("game");
+
+    [Fact]
+    public async Task WL5_a_won_game_carries_winningCells_in_the_move_answer_and_in_get_and_restart_clears_it()
+    {
+        var client = Client();
+        var id = (await CreateFriendGameAsync(client)).GetProperty("id").GetGuid();
+        foreach (var (r, c) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) }) await MoveAsync(client, id, r, c);
+
+        var inProgress = await BodyOf(await client.GetAsync($"/api/games/{id}"));
+        Assert.Equal(JsonValueKind.Null, inProgress.GetProperty("winningCells").ValueKind);
+
+        var won = await MoveAsync(client, id, 0, 2);
+        Assert.Equal(new[] { 0, 1, 2 }, won.GetProperty("winningCells").EnumerateArray().Select(e => e.GetInt32()));
+
+        var fetched = await BodyOf(await client.GetAsync($"/api/games/{id}"));
+        Assert.Equal(new[] { 0, 1, 2 }, fetched.GetProperty("winningCells").EnumerateArray().Select(e => e.GetInt32()));
+
+        var restarted = await BodyOf(await client.PostAsync($"/api/games/{id}/restart", null));
+        Assert.Equal(JsonValueKind.Null, restarted.GetProperty("winningCells").ValueKind);
+    }
+
     [Fact]
     public async Task GA6_resuming_the_bot_turn_gives_202_without_a_body()
     {

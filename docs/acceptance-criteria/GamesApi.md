@@ -19,7 +19,7 @@
 | **GA-5** | `POST /api/games/{id}/restart` (no body) | `200 OK` | the game |
 | **GA-6** | `POST /api/games/{id}/bot-turn` (no body) | `202 Accepted` (the bot's move, if any, arrives by push) | none |
 
-"The game" is `GameDto`: `id`, `mode`, `difficulty`, `playerX`/`playerO` (`id`, `displayName`, `marker`, `kind`), `cells` (9 markers, row by row), `currentTurn`, `status`, `winnerId`, `isBotTurn`, `version`.
+"The game" is `GameDto`: `id`, `mode`, `difficulty`, `playerX`/`playerO` (`id`, `displayName`, `marker`, `kind`), `cells` (9 markers, row by row), `currentTurn`, `status`, `winnerId`, `winningCells` (the indexes of all winning cells, or null; see `WinningLine.md`), `isBotTurn`, `version`.
 
 ## Input validation (Api layer: shape only, never game rules)
 

@@ -60,6 +60,13 @@ public sealed class Game
             Board.Empty, Marker.X, GameStatus.InProgress, winner: null, version: 0);
     }
 
+    /// <summary>
+    /// The cells of every line the winner completed; empty while there is no winner.
+    /// Derived from the board each time, never stored.
+    /// </summary>
+    public IReadOnlyList<Position> WinningPositions =>
+        Winner is null ? [] : Board.WinningPositions(Winner.Marker);
+
     public Player CurrentPlayer() => CurrentTurn == Marker.X ? PlayerX : PlayerO;
 
     /// <summary>The empty cells while the game is in progress; none once it is over.</summary>
@@ -80,7 +87,7 @@ public sealed class Game
         var mover = CurrentPlayer();
         Board = Board.With(at, mover.Marker);
 
-        if (Board.HasLine(mover.Marker))
+        if (Board.HasWinningLine(mover.Marker))
         {
             Status = GameStatus.Won;
             Winner = mover;

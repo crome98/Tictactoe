@@ -361,4 +361,130 @@ public class GameTests
 
         Assert.Equal(Board.Empty, Game.FromSnapshot(before).Board);
     }
+
+    // ---- Winning line (docs/acceptance-criteria/WinningLine.md) ----
+
+    // The tests state the 3×3 board themselves instead of reading the production constant.
+    private const int Side = 3;
+    private const int CellCount = Side * Side;
+
+    private static int[] Indexes(Game game) => game.WinningPositions.Select(p => p.Row * Side + p.Col).OrderBy(i => i).ToArray();
+
+    [Theory]
+    [InlineData(new[] { 0, 1, 2 })]
+    [InlineData(new[] { 3, 4, 5 })]
+    [InlineData(new[] { 6, 7, 8 })]
+    [InlineData(new[] { 0, 3, 6 })]
+    [InlineData(new[] { 1, 4, 7 })]
+    [InlineData(new[] { 2, 5, 8 })]
+    [InlineData(new[] { 0, 4, 8 })]
+    [InlineData(new[] { 2, 4, 6 })]
+    public void WL4_every_line_is_reported_for_X(int[] line)
+    {
+        var game = NewFriendGame();
+        var others = Enumerable.Range(0, CellCount).Where(i => !line.Contains(i)).Take(2).ToArray();
+
+        Play(game, Cell(line[0]), Cell(others[0]), Cell(line[1]), Cell(others[1]), Cell(line[2]));
+
+        Assert.Equal(GameStatus.Won, game.Status);
+        Assert.Equal(line, Indexes(game));
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 1, 2 })]
+    [InlineData(new[] { 0, 3, 6 })]
+    [InlineData(new[] { 0, 4, 8 })]
+    [InlineData(new[] { 2, 4, 6 })]
+    public void WL4_every_kind_of_line_is_reported_for_O(int[] line)
+    {
+        var game = NewFriendGame();
+        // X plays three cells that never form a line, O completes the given line.
+        var xCells = Enumerable.Range(0, CellCount).Where(i => !line.Contains(i)).ToArray();
+        var x = PickNonLine(xCells);
+
+        Play(game, Cell(x[0]), Cell(line[0]), Cell(x[1]), Cell(line[1]), Cell(x[2]), Cell(line[2]));
+
+        Assert.Equal(game.PlayerO, game.Winner);
+        Assert.Equal(line, Indexes(game));
+    }
+
+    [Fact]
+    public void WL4_a_win_on_the_last_free_cell_is_a_win_with_a_line_not_a_draw()
+    {
+        var game = NewFriendGame();
+        // X O X / X O O / O X X -> last move (2,2) by X completes the diagonal 0,4,8? use a known full-board win:
+        // X: 0 2 3 7 8 -> no. Use: X 0,4,8 on a full board: X0 O1 X2 O3 X4 O5 X6? build explicitly below.
+        // Moves: X0 O1 X2 O5 X3 O6 X4 O7 X8 -> X holds 0,2,3,4,8 -> line 0,4,8; board has 9 marks.
+        Play(game, Cell(0), Cell(1), Cell(2), Cell(5), Cell(3), Cell(6), Cell(4), Cell(7), Cell(8));
+
+        Assert.Equal(GameStatus.Won, game.Status);
+        Assert.True(game.Board.IsFull());
+        Assert.Equal(new[] { 0, 4, 8 }, Indexes(game));
+    }
+
+    [Fact]
+    public void WL1_there_is_no_winning_line_in_progress_after_a_draw_or_after_restart()
+    {
+        var inProgress = NewFriendGame();
+        Play(inProgress, (1, 1));
+        Assert.Empty(inProgress.WinningPositions);
+
+        // Draw: X0 O1 X2 O4 X3 O5 X7 O6 X8 -> no line for either.
+        var draw = NewFriendGame();
+        Play(draw, Cell(0), Cell(1), Cell(2), Cell(4), Cell(3), Cell(5), Cell(7), Cell(6), Cell(8));
+        Assert.Equal(GameStatus.Draw, draw.Status);
+        Assert.Empty(draw.WinningPositions);
+
+        var won = NewFriendGame();
+        Play(won, (0, 0), (1, 0), (0, 1), (1, 1), (0, 2));
+        Assert.NotEmpty(won.WinningPositions);
+        won.Restart();
+        Assert.Empty(won.WinningPositions);
+    }
+
+    [Fact]
+    public void WL3_a_game_loaded_from_a_snapshot_reports_the_same_line()
+    {
+        var game = NewFriendGame();
+        Play(game, (0, 0), (1, 0), (0, 1), (1, 1), (0, 2));
+
+        var loaded = Game.FromSnapshot(game.ToSnapshot());
+
+        Assert.Equal(new[] { 0, 1, 2 }, Indexes(loaded));
+    }
+
+    [Fact]
+    public void WL1_when_one_move_completes_two_lines_all_their_cells_are_reported()
+    {
+        var game = NewFriendGame();
+        // X holds 1,2,3,6; O holds 4,5,8,7. X plays 0: completes row 0 (0,1,2) and column 0 (0,3,6).
+        Play(game, Cell(1), Cell(4), Cell(2), Cell(5), Cell(3), Cell(8), Cell(6), Cell(7), Cell(0));
+
+        Assert.Equal(GameStatus.Won, game.Status);
+        Assert.Equal(new[] { 0, 1, 2, 3, 6 }, Indexes(game));
+    }
+
+    [Fact]
+    public void WL1_a_single_completed_line_reports_exactly_its_own_cells()
+    {
+        var game = NewFriendGame();
+        Play(game, (0, 0), (1, 0), (0, 1), (1, 1), (0, 2));
+
+        Assert.Equal(Side, game.WinningPositions.Count);
+    }
+
+    private static (int Row, int Col) Cell(int index) => (index / Side, index % Side);
+
+    private static int[] PickNonLine(int[] candidates)
+    {
+        int[][] lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for (var a = 0; a < candidates.Length; a++)
+        for (var b = a + 1; b < candidates.Length; b++)
+        for (var c = b + 1; c < candidates.Length; c++)
+        {
+            var pick = new[] { candidates[a], candidates[b], candidates[c] };
+            if (!lines.Any(l => l.All(pick.Contains))) return pick;
+        }
+        throw new InvalidOperationException("no non-winning triple");
+    }
 }

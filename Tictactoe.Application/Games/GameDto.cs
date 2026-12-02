@@ -13,6 +13,7 @@ public sealed record GameDto(
     Marker CurrentTurn,
     GameStatus Status,
     Guid? WinnerId,
+    IReadOnlyList<int>? WinningCells,
     bool IsBotTurn,
     int Version)
 {
@@ -26,6 +27,7 @@ public sealed record GameDto(
         game.CurrentTurn,
         game.Status,
         game.Winner?.Id.Value,
+        game.Winner is null ? null : game.WinningPositions.Select(at => at.Row * Board.Size + at.Col).ToList(),
         IsBotTurn: game.Status == GameStatus.InProgress && game.CurrentPlayer().Kind == PlayerKind.Bot,
         game.Version);
 }

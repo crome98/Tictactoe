@@ -370,6 +370,7 @@ export interface GameDto {
     currentTurn: Marker;
     status: GameStatus;
     winnerId: string | undefined;
+    winningCells: number[] | undefined;
     isBotTurn: boolean;
     version: number;
 }
