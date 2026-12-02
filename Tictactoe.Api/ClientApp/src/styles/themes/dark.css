@@ -9,6 +9,9 @@
     --color-text-muted: var(--glacier-ice-500);
     --color-accent: var(--glacier-gold-500);
     --color-danger: var(--glacier-red-500);
+    --color-mark-x: var(--glacier-ice-50);
+    --color-mark-o: var(--glacier-gold-500);
+    --color-highlight: var(--glacier-highlight-dark);
     --color-glass: var(--glacier-glass-dark);
     --color-glass-border: var(--glacier-glass-edge-dark);
     --shadow-glass: var(--glacier-shadow-dark);
@@ -27,6 +30,9 @@
   --color-text-muted: var(--glacier-ice-500);
   --color-accent: var(--glacier-gold-500);
   --color-danger: var(--glacier-red-500);
+  --color-mark-x: var(--glacier-ice-50);
+  --color-mark-o: var(--glacier-gold-500);
+  --color-highlight: var(--glacier-highlight-dark);
   --color-glass: var(--glacier-glass-dark);
   --color-glass-border: var(--glacier-glass-edge-dark);
   --shadow-glass: var(--glacier-shadow-dark);

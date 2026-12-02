@@ -1,6 +1,6 @@
 # Playing screen (the game at `/game/{id}`) — acceptance criteria
 
-**Status:** agreed (2026-12-03; decisions of 2026-12-03 applied: the Api provides the winning cells, Restart asks first, bot-game wording as proposed)
+**Status:** agreed and implemented (2026-12-03; decisions of 2026-12-03 applied: the Api provides the winning cells, Restart asks first, bot-game wording as proposed)
 **Requirements:** R1–R5, R7 (a board, turns, win or draw, restart, VsFriend and VsBot), R11 (the human's move is answered at once; the bot's move arrives by push with a "bot is thinking" state), A3 (resume a lost bot turn), U1/U4/U6 (glass look, animation with reduced motion respected, X and O colors from the palette). The server side is already agreed: `GamesApi.md` (REST), `GameHub.md` (push). Pushes carry `{ game, usedFallback }`.
 **Depends on:** `WinningLine.md` (the Api's `winningCells`; the client never works out results itself).
 **Replaces:** the placeholder at `/game/{id}` from `StartScreen.md` SS-8.

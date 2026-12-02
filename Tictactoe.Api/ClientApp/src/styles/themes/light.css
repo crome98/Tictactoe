@@ -9,6 +9,9 @@
   --color-text-muted: var(--glacier-navy-500);
   --color-accent: var(--glacier-gold-800);
   --color-danger: var(--glacier-red-500);
+  --color-mark-x: var(--glacier-navy-900);
+  --color-mark-o: var(--glacier-gold-800);
+  --color-highlight: var(--glacier-highlight-light);
   --color-glass: var(--glacier-glass-light);
   --color-glass-border: var(--glacier-glass-edge-light);
   --shadow-glass: var(--glacier-shadow-light);

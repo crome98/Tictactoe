@@ -82,7 +82,7 @@ test.describe('starting (SS-6 – SS-8)', () => {
 
     const game = await (await request.get(`/api/games/${await gameIdFrom(page)}`)).json();
     expect(game.mode).toBe('VsFriend');
-    await expect(page.getByRole('heading', { name: 'Game', exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Board' })).toBeVisible();
   });
 
   test('SS-7 a Hard bot game is created with the chosen mode and difficulty', async ({ page, request }) => {

@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { aGame, bots } from '../../testing/games';
 import { Difficulty, GameMode } from '../api/generated/api';
+import { MockGameHub } from '../../testing/mock-game-hub';
 import { routes } from '../app.routes';
+import { GameHub } from '../game/game-hub';
 
 // docs/acceptance-criteria/StartScreen.md (SS-1 – SS-9): what the player sees and does, and the requests that go out.
 describe('Start screen', () => {
@@ -15,7 +17,8 @@ describe('Start screen', () => {
   beforeEach(() => {
     // Only the countdown's timers are faked: the generated client reads replies with FileReader, which needs real macrotasks.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), { provide: GameHub, useValue: new MockGameHub() }],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -275,11 +278,10 @@ describe('Start screen', () => {
 
     await settle(3000); // "Go" is showing
     expect(countdown()).toBe('Go');
-    expect(text()).not.toContain('game-123');
+    expect(TestBed.inject(Router).url).toBe('/');
 
     await settle(1000);
-    expect(text()).toContain('Game');
-    expect(text()).toContain('game-123');
+    expect(TestBed.inject(Router).url).toBe('/game/game-123');
   });
 
   it('SS-7 when the game is created only after "Go", the game opens as soon as it arrives', async () => {
@@ -289,12 +291,12 @@ describe('Start screen', () => {
     const request = expectOneCreate();
 
     await settle(5000); // countdown finished, game not created yet
-    expect(text()).not.toContain('game-late');
+    expect(TestBed.inject(Router).url).toBe('/');
 
     request.flush(json(aGame({ id: 'game-late' })), created);
     await settle();
 
-    expect(text()).toContain('game-late');
+    expect(TestBed.inject(Router).url).toBe('/game/game-late');
   });
 
   it('SS-7 pressing Start twice creates exactly one game', async () => {
@@ -308,12 +310,12 @@ describe('Start screen', () => {
     expect(createRequests()).toHaveLength(1);
   });
 
-  it('SS-8 the game page is a placeholder with the heading "Game" and the game id', async () => {
+  it('SS-8 the game page opens the game (the playing screen replaced the placeholder)', async () => {
     harness = await RouterTestingHarness.create('/game/abc-42');
     await settle();
 
-    expect(page().querySelector('h2')?.textContent?.trim()).toBe('Game');
-    expect(text()).toContain('abc-42');
+    expect(text()).toContain('Loading game');
+    http.expectOne('/api/games/abc-42');
   });
 
   // ---- SS-9: when creating the game fails -------------------------------------------------------------------------

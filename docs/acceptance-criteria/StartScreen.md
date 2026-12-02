@@ -16,7 +16,7 @@
 
 - **SS-6** Pressing **Start** starts the countdown: the panel shows "3", "2", "1", "Go", one per second, large and centered. While it runs **Start** and all choices are disabled (U7), and a screen reader is told each step (a polite live region).
 - **SS-7** Pressing **Start** also creates the game right away (`POST /api/games` with `{ mode }` for Friend, `{ mode, difficulty }` for Bot), in parallel with the countdown. After "Go", the app opens `/game/{id}` for the game that was created. A double press (or Enter twice) creates exactly one game.
-- **SS-8** `/game/{id}` is a placeholder in this slice (heading "Game" and the game id); the next slice replaces it with the board.
+- **SS-8** `/game/{id}` opens the game. *(In this slice it was a placeholder with the heading "Game" and the game id; the playing slice, `PlayingScreen.md`, replaced it with the board.)*
 - **SS-9** If creating the game fails, the countdown stops at once and the panel shows an error in an alert region; choices come back, **Start** is enabled again and nothing is lost:
   - `503` (Normal became unavailable after the check): "The Normal bot is not available right now. Pick another difficulty." The Normal option is shown disabled from then on;
   - any other failure, including no network: "Could not start the game. Try again."
