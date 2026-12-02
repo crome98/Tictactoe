@@ -1,0 +1,67 @@
+<section class="panel glass" aria-labelledby="new-game-title">
+  <h2 id="new-game-title" class="title">New game</h2>
+
+  @if (cannotConnect()) {
+    <div class="notice">
+      <p class="notice-text">{{ cannotConnectMessage }}</p>
+      <button type="button" class="secondary" (click)="loadBots()">Retry</button>
+    </div>
+  }
+
+  <fieldset class="group">
+    <legend class="legend">Mode</legend>
+    <div class="options">
+      @for (option of modes; track option.value) {
+        <label class="option">
+          <input
+            type="radio"
+            name="mode"
+            class="radio"
+            [value]="option.value"
+            [checked]="mode() === option.value"
+            [disabled]="counting()"
+            (change)="chooseMode(option.value)"
+          />
+          <span class="option-text">{{ option.label }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  @if (mode() === GameMode.VsBot) {
+    <fieldset class="group">
+      <legend class="legend">Difficulty</legend>
+      <div class="options">
+        @for (level of difficulties; track level) {
+          <label class="option">
+            <input
+              type="radio"
+              name="difficulty"
+              class="radio"
+              [value]="level"
+              [checked]="difficulty() === level"
+              [disabled]="counting() || !isAvailable(level)"
+              (change)="chooseDifficulty(level)"
+            />
+            <span class="option-text">{{ level }}</span>
+            @if (showUnavailableHint(level)) {
+              <span class="hint">Not available right now</span>
+            }
+          </label>
+        }
+      </div>
+    </fieldset>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <button type="button" class="primary" [disabled]="!canStart()" (click)="start()">Start</button>
+
+  <div class="countdown" role="status">
+    @for (current of steps(); track current) {
+      <span class="step">{{ current }}</span>
+    }
+  </div>
+</section>

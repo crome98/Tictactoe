@@ -46,6 +46,7 @@
   --font-size-md: 1rem;
   --font-size-lg: 1.5rem;
   --font-size-xl: 2.5rem;
+  --font-size-countdown: clamp(4rem, 20vw, 8rem);
   --font-size-title: clamp(1.5rem, 6vw, 2.5rem);
   --font-weight-regular: 400;
   --font-weight-bold: 700;

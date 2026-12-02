@@ -35,6 +35,13 @@ public sealed class TestApp : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Adds a file next to wwwroot (in the content root), i.e. one that must never be served.</summary>
+    public TestApp WithFileOutsideClientBuild(string name, string content)
+    {
+        File.WriteAllText(Path.Combine(ContentRoot, name), content);
+        return this;
+    }
+
     private readonly List<Action<IServiceCollection>> _replacements = new();
 
     /// <summary>Replaces registrations after the app's own (e.g. a repository that always conflicts).</summary>
