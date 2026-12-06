@@ -16,11 +16,20 @@ body {
   transition: background-color var(--duration-normal);
 }
 
-/* Phones: a quick second tap is a second press, not a zoom (MB-3). */
+/*
+ * Phones (MB-3): a quick second tap is a second press, not a zoom. A press is shown by the control itself, in its own rounded
+ * shape (it shrinks a little), not by the browser's gray tap highlight, which is a rectangle that ignores rounded corners.
+ */
 button,
 a,
 label {
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled, [aria-disabled='true']),
+a:active {
+  transform: scale(0.97);
 }
 
 /* Liquid glass: any panel gets the look by adding this class (TH-7). */

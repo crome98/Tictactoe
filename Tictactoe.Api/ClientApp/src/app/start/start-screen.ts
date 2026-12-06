@@ -93,7 +93,7 @@ export class StartScreen {
   }
 
   protected chooseMode(mode: GameMode): void {
-    if (this.counting()) return;
+    if (this.counting() || this.mode() === mode) return; // pressing the chosen mode again changes nothing
     this.mode.set(mode);
     this.difficulty.set(null); // the difficulty belongs to the Bot choice and is forgotten when the mode changes
   }

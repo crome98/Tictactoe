@@ -6,7 +6,10 @@ import { expect, Page, test } from '@playwright/test';
 
 const gameUrl = /\/game\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const radio = (page: Page, name: string) => page.getByRole('radio', { name: new RegExp(`^${name}`) });
+/** A difficulty option: a button (NG-2). */
+const level = (page: Page, name: 'Normal' | 'Hard') => page.getByRole('button', { name: new RegExp(`^${name}`) });
+/** A mode card: a button (NG-1). */
+const mode = (page: Page, name: 'Friend' | 'Bot') => page.getByRole('button', { name: new RegExp(`^${name}`) });
 const startButton = (page: Page) => page.getByRole('button', { name: 'Start', exact: true });
 const countdown = (page: Page) => page.getByRole('status');
 
@@ -21,8 +24,8 @@ test.describe('choices (SS-1 – SS-5)', () => {
     await page.goto('/');
 
     await expect(page.getByRole('group', { name: 'Mode' })).toBeVisible();
-    await expect(radio(page, 'Friend')).not.toBeChecked();
-    await expect(radio(page, 'Bot')).not.toBeChecked();
+    await expect(mode(page, 'Friend')).toHaveAttribute('aria-pressed', 'false');
+    await expect(mode(page, 'Bot')).toHaveAttribute('aria-pressed', 'false');
     await expect(startButton(page)).toBeDisabled();
     await expect(page.getByRole('group', { name: 'Difficulty' })).toHaveCount(0);
   });
@@ -30,24 +33,24 @@ test.describe('choices (SS-1 – SS-5)', () => {
   test('SS-2 / SS-5 Bot reveals the difficulty and Start needs one', async ({ page }) => {
     await page.goto('/');
 
-    await radio(page, 'Bot').check();
+    await mode(page, 'Bot').click();
     await expect(page.getByRole('group', { name: 'Difficulty' })).toBeVisible();
     await expect(startButton(page)).toBeDisabled();
 
-    await radio(page, 'Hard').check();
+    await level(page, 'Hard').click();
     await expect(startButton(page)).toBeEnabled();
 
-    await radio(page, 'Friend').check();
+    await mode(page, 'Friend').click();
     await expect(page.getByRole('group', { name: 'Difficulty' })).toHaveCount(0);
     await expect(startButton(page)).toBeEnabled();
   });
 
   test('SS-3 without a Gemini key Normal is disabled with a plain hint that says nothing about why', async ({ page }) => {
     await page.goto('/');
-    await radio(page, 'Bot').check();
+    await mode(page, 'Bot').click();
 
-    await expect(radio(page, 'Normal')).toBeDisabled();
-    await expect(radio(page, 'Hard')).toBeEnabled();
+    await expect(level(page, 'Normal')).toBeDisabled();
+    await expect(level(page, 'Hard')).toBeEnabled();
     await expect(page.getByRole('group', { name: 'Difficulty' })).toContainText('Not available right now');
     await expect(page.locator('body')).not.toContainText(/gemini|api key|\bkey\b|server|503/i);
   });
@@ -56,27 +59,27 @@ test.describe('choices (SS-1 – SS-5)', () => {
     await page.route('**/api/bots', (route) => route.abort());
     await page.goto('/');
     await expect(page.getByText("Can't connect right now. Check your connection and try again.")).toBeVisible();
-    await radio(page, 'Friend').check();
+    await mode(page, 'Friend').click();
     await expect(startButton(page)).toBeEnabled();
 
     await page.unroute('**/api/bots');
     await page.getByRole('button', { name: 'Retry' }).click();
 
     await expect(page.getByText("Can't connect right now")).toHaveCount(0);
-    await radio(page, 'Bot').check();
-    await expect(radio(page, 'Hard')).toBeEnabled();
+    await mode(page, 'Bot').click();
+    await expect(level(page, 'Hard')).toBeEnabled();
   });
 });
 
 test.describe('starting (SS-6 – SS-8)', () => {
   test('SS-6 / SS-7 a Friend game: countdown, then the created game opens', async ({ page, request }) => {
     await page.goto('/');
-    await radio(page, 'Friend').check();
+    await mode(page, 'Friend').click();
 
     await startButton(page).click();
     await expect(countdown(page)).toHaveText('3');
     await expect(startButton(page)).toHaveCount(0); // the countdown replaces the choices (NG-4)
-    await expect(radio(page, 'Friend')).toHaveCount(0);
+    await expect(mode(page, 'Friend')).toHaveCount(0);
     await expect(countdown(page)).toHaveText('Go', { timeout: 10_000 });
     await expect(page).toHaveURL(gameUrl, { timeout: 10_000 });
 
@@ -87,8 +90,8 @@ test.describe('starting (SS-6 – SS-8)', () => {
 
   test('SS-7 a Hard bot game is created with the chosen mode and difficulty', async ({ page, request }) => {
     await page.goto('/');
-    await radio(page, 'Bot').check();
-    await radio(page, 'Hard').check();
+    await mode(page, 'Bot').click();
+    await level(page, 'Hard').click();
 
     await startButton(page).click();
     await expect(page).toHaveURL(gameUrl, { timeout: 15_000 });
@@ -104,7 +107,7 @@ test.describe('starting (SS-6 – SS-8)', () => {
       if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/games') creates.push(r.url());
     });
     await page.goto('/');
-    await radio(page, 'Friend').check();
+    await mode(page, 'Friend').click();
 
     await startButton(page).dblclick();
     await expect(page).toHaveURL(gameUrl, { timeout: 15_000 });
@@ -124,15 +127,15 @@ test.describe('failures (SS-9)', () => {
         : route.continue(),
     );
     await page.goto('/');
-    await radio(page, 'Bot').check();
-    await radio(page, 'Normal').check();
+    await mode(page, 'Bot').click();
+    await level(page, 'Normal').click();
 
     await startButton(page).click();
 
     await expect(page.getByRole('alert')).toContainText('The Normal bot is not available right now. Pick another difficulty.');
     await expect(countdown(page)).toHaveText('');
-    await expect(radio(page, 'Normal')).toBeDisabled();
-    await expect(radio(page, 'Hard')).toBeEnabled();
+    await expect(level(page, 'Normal')).toBeDisabled();
+    await expect(level(page, 'Hard')).toBeEnabled();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('body')).not.toContainText(/gemini|key missing|503|unavailable"/i);
   });
@@ -142,7 +145,7 @@ test.describe('failures (SS-9)', () => {
       route.request().method() === 'POST' ? route.fulfill({ status: 500, body: 'stack trace' }) : route.continue(),
     );
     await page.goto('/');
-    await radio(page, 'Friend').check();
+    await mode(page, 'Friend').click();
 
     await startButton(page).click();
 
@@ -156,16 +159,18 @@ test.describe('look and feel (SS-10 – SS-13)', () => {
   test('SS-10 the whole panel works with the keyboard', async ({ page }) => {
     await page.goto('/');
 
-    await radio(page, 'Friend').focus();
-    await page.keyboard.press('ArrowRight'); // arrow keys move inside the radio group and choose
-    await expect(radio(page, 'Bot')).toBeChecked();
+    await mode(page, 'Friend').focus();
+    await page.keyboard.press('Tab'); // each card is a stop of its own
+    await expect(mode(page, 'Bot')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(mode(page, 'Bot')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('group', { name: 'Difficulty' })).toBeVisible();
-    await expect(radio(page, 'Hard')).toBeEnabled(); // enabled once the availability answer has arrived (SS-3)
+    await expect(level(page, 'Hard')).toBeEnabled(); // enabled once the availability answer has arrived (SS-3)
 
     await page.keyboard.press('Tab');
-    await expect(radio(page, 'Hard')).toBeFocused(); // Normal is disabled and skipped
-    await page.keyboard.press('Space');
-    await expect(radio(page, 'Hard')).toBeChecked();
+    await expect(level(page, 'Hard')).toBeFocused(); // Normal is disabled and skipped
+    await page.keyboard.press('Enter');
+    await expect(level(page, 'Hard')).toHaveAttribute('aria-pressed', 'true');
     await expect(startButton(page)).toBeEnabled(); // the page has caught up with the choice
 
     await page.keyboard.press('Tab');
@@ -187,8 +192,8 @@ test.describe('look and feel (SS-10 – SS-13)', () => {
 
       test(`SS-11 no accessibility violations with the difficulty shown and while counting down (${scheme})`, async ({ page }) => {
         await page.goto('/');
-        await radio(page, 'Bot').check();
-        await radio(page, 'Hard').check();
+        await mode(page, 'Bot').click();
+        await level(page, 'Hard').click();
         const analyze = async () =>
           (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map(
             (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
@@ -208,7 +213,7 @@ test.describe('look and feel (SS-10 – SS-13)', () => {
 
     test('SS-12 the countdown still counts but without animation', async ({ page }) => {
       await page.goto('/');
-      await radio(page, 'Friend').check();
+      await mode(page, 'Friend').click();
 
       await startButton(page).click();
       await expect(countdown(page)).toHaveText('3');
@@ -230,13 +235,13 @@ test.describe('look and feel (SS-10 – SS-13)', () => {
 
     test('SS-13 nothing scrolls sideways and the options and Start are touch-sized', async ({ page }) => {
       await page.goto('/');
-      await radio(page, 'Bot').check();
+      await mode(page, 'Bot').click();
       await expect(page.getByRole('group', { name: 'Difficulty' })).toBeVisible();
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
 
-      const heights = await page.locator('fieldset label, button').evaluateAll((els) =>
+      const heights = await page.locator('fieldset button, button').evaluateAll((els) =>
         els.filter((el) => (el as HTMLElement).offsetParent !== null).map((el) => el.getBoundingClientRect().height),
       );
       expect(heights.length).toBeGreaterThanOrEqual(5);

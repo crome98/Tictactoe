@@ -68,10 +68,13 @@ describe('Start screen', () => {
   const group = (legend: string): HTMLFieldSetElement | undefined =>
     [...page().querySelectorAll('fieldset')].find((f) => f.querySelector('legend')?.textContent?.trim() === legend);
 
-  function option(legend: string, label: string): HTMLInputElement | undefined {
-    const l = [...(group(legend)?.querySelectorAll('label') ?? [])].find((el) => (el.textContent ?? '').trim().startsWith(label));
-    return (l?.control as HTMLInputElement | null | undefined) ?? undefined;
+  /** The mode cards and the difficulty options are buttons (NG-1, NG-2). */
+  function option(legend: string, label: string): HTMLButtonElement | undefined {
+    return [...(group(legend)?.querySelectorAll('button') ?? [])].find((el) => (el.textContent ?? '').trim().startsWith(label));
   }
+  const modeButton = (label: string): HTMLButtonElement | undefined => option('Mode', label);
+  const pressed = (el: HTMLElement | undefined): boolean => el?.getAttribute('aria-pressed') === 'true';
+  const isChosen = (label: string): boolean => pressed(modeButton(label));
 
   async function choose(legend: string, label: string): Promise<void> {
     option(legend, label)?.click();
@@ -108,11 +111,10 @@ describe('Start screen', () => {
   it('SS-1 asks for the mode first, with nothing chosen and Start disabled', async () => {
     await openStartScreen();
 
-    expect(option('Mode', 'Friend')).toBeDefined();
-    expect(option('Mode', 'Bot')).toBeDefined();
-    expect(option('Mode', 'Friend')?.type).toBe('radio');
-    expect(option('Mode', 'Friend')?.checked).toBe(false);
-    expect(option('Mode', 'Bot')?.checked).toBe(false);
+    expect(modeButton('Friend')).toBeDefined();
+    expect(modeButton('Bot')).toBeDefined();
+    expect(modeButton('Friend')?.getAttribute('aria-pressed')).toBe('false');
+    expect(modeButton('Bot')?.getAttribute('aria-pressed')).toBe('false');
     expect(start()?.disabled).toBe(true);
   });
 
@@ -122,8 +124,8 @@ describe('Start screen', () => {
 
     await choose('Mode', 'Bot');
 
-    expect(option('Difficulty', 'Normal')?.type).toBe('radio');
-    expect(option('Difficulty', 'Hard')?.type).toBe('radio');
+    expect(option('Difficulty', 'Normal')?.type).toBe('button');
+    expect(option('Difficulty', 'Hard')?.type).toBe('button');
   });
 
   it('SS-2 choosing Friend again hides the difficulty and forgets the choice', async () => {
@@ -135,8 +137,8 @@ describe('Start screen', () => {
     expect(group('Difficulty')).toBeUndefined();
 
     await choose('Mode', 'Bot');
-    expect(option('Difficulty', 'Hard')?.checked).toBe(false);
-    expect(option('Difficulty', 'Normal')?.checked).toBe(false);
+    expect(pressed(option('Difficulty', 'Hard'))).toBe(false);
+    expect(pressed(option('Difficulty', 'Normal'))).toBe(false);
     expect(start()?.disabled).toBe(true);
   });
 
@@ -325,10 +327,28 @@ describe('Start screen', () => {
   it('NG-1 the mode is two cards, each with a short description', async () => {
     await openStartScreen();
 
-    expect(option('Mode', 'Friend')?.type).toBe('radio');
-    expect(option('Mode', 'Bot')?.type).toBe('radio');
+    expect(modeButton('Friend')?.type).toBe('button');
+    expect(modeButton('Bot')?.type).toBe('button');
+    expect(page().querySelectorAll('input[type="radio"]')).toHaveLength(0);
     expect(group('Mode')?.textContent).toContain('Take turns on this screen.');
     expect(group('Mode')?.textContent).toContain('Play with the bot.');
+  });
+
+  it('NG-1 pressing a card chooses that mode and announces it as pressed; pressing it again changes nothing', async () => {
+    await openStartScreen();
+
+    await choose('Mode', 'Bot');
+    expect(modeButton('Bot')?.getAttribute('aria-pressed')).toBe('true');
+    expect(modeButton('Friend')?.getAttribute('aria-pressed')).toBe('false');
+    await choose('Difficulty', 'Hard');
+
+    await choose('Mode', 'Bot'); // again
+    expect(modeButton('Bot')?.getAttribute('aria-pressed')).toBe('true');
+    expect(pressed(option('Difficulty', 'Hard'))).toBe(true); // nothing was forgotten
+
+    await choose('Mode', 'Friend');
+    expect(modeButton('Friend')?.getAttribute('aria-pressed')).toBe('true');
+    expect(modeButton('Bot')?.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('NG-2 before a choice the space under the cards says to choose, with no difficulty controls', async () => {
@@ -365,14 +385,14 @@ describe('Start screen', () => {
     await openStartScreen();
     await choose('Mode', 'Bot');
     await choose('Difficulty', 'Hard');
-    expect(option('Difficulty', 'Hard')?.checked).toBe(true);
+    expect(pressed(option('Difficulty', 'Hard'))).toBe(true);
 
     await choose('Mode', 'Friend');
     expect(text()).toContain(friendLine);
     await choose('Mode', 'Bot');
 
-    expect(option('Difficulty', 'Hard')?.checked).toBe(false);
-    expect(option('Difficulty', 'Normal')?.checked).toBe(false);
+    expect(pressed(option('Difficulty', 'Hard'))).toBe(false);
+    expect(pressed(option('Difficulty', 'Normal'))).toBe(false);
     expect(start()?.disabled).toBe(true);
   });
 
@@ -386,8 +406,8 @@ describe('Start screen', () => {
     expectOneCreate().flush(json({ title: 'boom' }), { status: 500, statusText: 'Server Error' });
     await settle();
 
-    expect(option('Mode', 'Bot')?.checked).toBe(true);
-    expect(option('Difficulty', 'Hard')?.checked).toBe(true);
+    expect(isChosen('Bot')).toBe(true);
+    expect(pressed(option('Difficulty', 'Hard'))).toBe(true);
     expect(start()?.disabled).toBe(false);
   });
 
@@ -406,7 +426,7 @@ describe('Start screen', () => {
     expect(countdown()).toBe('');
     expect(page().querySelector('[role="alert"]')?.textContent).toContain('The Normal bot is not available right now. Pick another difficulty.');
     noTechnicalWords(page().querySelector('[role="alert"]')?.textContent ?? '');
-    expect(option('Mode', 'Friend')?.disabled).toBe(false);
+    expect(modeButton('Friend')?.disabled).toBe(false);
     expect(option('Difficulty', 'Hard')?.disabled).toBe(false);
     expect(option('Difficulty', 'Normal')?.disabled).toBe(true); // shown disabled from now on
     expect(start()?.disabled).toBe(true); // Normal was chosen and is not available any more

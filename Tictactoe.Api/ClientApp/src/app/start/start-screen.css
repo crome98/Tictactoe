@@ -48,10 +48,13 @@
   border-color: var(--color-control-edge);
   border-radius: var(--radius-md);
   background: var(--color-control-fill);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.card:has(.card-input:checked) {
+.card[aria-pressed='true'] {
   /* A thicker edge and a check mark: the choice is not told by color alone. The padding makes up for the thicker edge. */
   padding: calc(var(--space-3) - var(--border-width-selected) + var(--border-width-control));
   border-width: var(--border-width-selected);
@@ -59,7 +62,7 @@
   background: var(--color-selected-fill);
 }
 
-.card:has(.card-input:checked)::after {
+.card[aria-pressed='true']::after {
   content: '✓';
   position: absolute;
   top: var(--space-2);
@@ -68,22 +71,11 @@
   font-weight: var(--font-weight-bold);
 }
 
-.card:has(.card-input:focus-visible) {
+.card:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--color-accent);
   outline-offset: var(--space-1);
-}
-
-.card-input,
-.segment-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
 }
 
 .card-icon {
@@ -135,23 +127,25 @@
   border-color: var(--color-control-edge);
   border-radius: var(--radius-md);
   background: var(--color-control-fill);
+  color: var(--color-text);
+  font: inherit;
   font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
-.segment:has(.segment-input:checked) {
+.segment[aria-pressed='true'] {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-background);
 }
 
-.segment:has(.segment-input:disabled) {
+.segment:disabled {
   border-style: dashed;
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
-.segment:has(.segment-input:focus-visible) {
+.segment:focus-visible {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--color-accent);

@@ -19,15 +19,12 @@
       <legend class="legend">Mode</legend>
       <div class="card-row">
         @for (option of modes; track option.value) {
-          <label class="card">
-            <input
-              type="radio"
-              name="mode"
-              class="card-input"
-              [value]="option.value"
-              [checked]="mode() === option.value"
-              (change)="chooseMode(option.value)"
-            />
+          <button
+            type="button"
+            class="card"
+            [attr.aria-pressed]="mode() === option.value"
+            (click)="chooseMode(option.value)"
+          >
             @if (option.value === GameMode.VsBot) {
               <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <rect x="4" y="8" width="16" height="11" rx="3" />
@@ -42,7 +39,7 @@
             }
             <span class="card-name">{{ option.label }}</span>
             <span class="card-text">{{ option.text }}</span>
-          </label>
+          </button>
         }
       </div>
     </fieldset>
@@ -52,18 +49,15 @@
         <legend class="legend">Difficulty</legend>
         <div class="segmented">
           @for (level of difficulties; track level) {
-            <label class="segment">
-              <input
-                type="radio"
-                name="difficulty"
-                class="segment-input"
-                [value]="level"
-                [checked]="difficulty() === level"
-                [disabled]="!isAvailable(level)"
-                (change)="chooseDifficulty(level)"
-              />
-              <span>{{ level }}</span>
-            </label>
+            <button
+              type="button"
+              class="segment"
+              [attr.aria-pressed]="difficulty() === level"
+              [disabled]="!isAvailable(level)"
+              (click)="chooseDifficulty(level)"
+            >
+              {{ level }}
+            </button>
           }
         </div>
         <p class="hint">
