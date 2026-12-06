@@ -532,4 +532,307 @@ describe('Playing screen', () => {
     expect(document.activeElement).toBe(cell(1, 1));
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Row 2, column 2, X');
   });
+
+  // ---- docs/acceptance-criteria/GameErrors.md ----------------------------------------------------------------------
+
+  const serverError = { status: 500, statusText: 'Server Error' };
+  const notFound = { status: 404, statusText: 'Not Found' };
+  const conflict = { status: 409, statusText: 'Conflict' };
+  const unavailable = { status: 503, statusText: 'Service Unavailable' };
+  const problem = (title: string): Blob => json({ title: `internal ${title}`, detail: 'boom stack trace' });
+  const failWithNetworkError = (request: TestRequest): void => request.error(new ProgressEvent('error'));
+
+  const technical = ['404', '409', '500', '503', 'boom', 'internal', 'HttpErrorResponse', 'SignalR', 'Gemini', 'server', 'hub', 'stack'];
+  const expectPlain = (shown: string): void => {
+    for (const word of technical) expect(shown.toLowerCase()).not.toContain(word.toLowerCase());
+  };
+
+  const alerts = (): string => [...page().querySelectorAll('[role="alert"]')].map((a) => (a.textContent ?? '').replace(/\s+/g, ' ').trim()).join(' | ');
+  const newGameLink = (): HTMLAnchorElement | undefined =>
+    [...page().querySelectorAll('a')].find((a) => (a.textContent ?? '').trim() === 'New game');
+
+  const cannotLoad = "Can't load the game right now. Check your connection and try again.";
+  const notFoundText = "We couldn't find this game.";
+
+  /** Opens /game/{id} and answers the load with a failure. */
+  async function openWithFailingLoad(game: GameDto, how: 'not-found' | 'server' | 'network'): Promise<void> {
+    harness = await RouterTestingHarness.create(`/game/${game.id}`);
+    await settle();
+    const request = http.expectOne(getUrl(game));
+    if (how === 'not-found') request.flush(problem('not found'), notFound);
+    else if (how === 'server') request.flush(problem('server'), serverError);
+    else failWithNetworkError(request);
+    await settle();
+  }
+
+  describe('opening the game (GE-1 – GE-3)', () => {
+    it('GE-1 an unknown game says so plainly and offers a New game link, with no board and no Restart', async () => {
+      await openWithFailingLoad(friendGame(), 'not-found');
+
+      expect(alerts()).toContain(notFoundText);
+      expect(newGameLink()?.getAttribute('href')).toBe('/');
+      expect(cells()).toHaveLength(0);
+      expect(button('Restart')).toBeUndefined();
+      expectPlain(text());
+    });
+
+    it.each([
+      ['a server error', 'server'],
+      ['no network', 'network'],
+    ] as const)('GE-2 %s while loading says it can\'t load, with Retry and a New game link', async (_name, how) => {
+      await openWithFailingLoad(friendGame(), how);
+
+      expect(alerts()).toContain(cannotLoad);
+      expect(button('Retry')).toBeDefined();
+      expect(newGameLink()).toBeDefined();
+      expect(cells()).toHaveLength(0);
+      expectPlain(text());
+    });
+
+    it('GE-2 a push channel that can\'t be reached says the same, and nothing is asked of the Api', async () => {
+      hub.failConnect();
+      const game = friendGame();
+      harness = await RouterTestingHarness.create(`/game/${game.id}`);
+      await settle();
+
+      expect(alerts()).toContain(cannotLoad);
+      expect(button('Retry')).toBeDefined();
+      expectPlain(text());
+      http.expectNone(getUrl(game));
+    });
+
+    it('GE-2 Retry repeats the whole opening, showing the loading state while it runs', async () => {
+      const game = friendGame();
+      await openWithFailingLoad(game, 'server');
+
+      button('Retry')?.click();
+      await settle();
+      expect(status()).toBe('Loading game…');
+      expect(hub.calls.filter((c) => c === 'connect')).toHaveLength(2);
+      expect(hub.calls.filter((c) => c === `join:${game.id}`)).toHaveLength(2);
+
+      http.expectOne(getUrl(game)).flush(json(game));
+      await settle();
+
+      expect(cells()).toHaveLength(9);
+      expect(alerts()).toBe('');
+    });
+
+    it('GE-2 Retry that fails again shows the same message again', async () => {
+      const game = friendGame();
+      await openWithFailingLoad(game, 'network');
+
+      button('Retry')?.click();
+      await settle();
+      failWithNetworkError(http.expectOne(getUrl(game)));
+      await settle();
+
+      expect(alerts()).toContain(cannotLoad);
+      expect(button('Retry')).toBeDefined();
+    });
+
+    it('GE-2 Retry after the push channel came back opens the game', async () => {
+      hub.failConnect();
+      const game = friendGame();
+      harness = await RouterTestingHarness.create(`/game/${game.id}`);
+      await settle();
+      hub.connectWorks();
+
+      button('Retry')?.click();
+      await settle();
+      http.expectOne(getUrl(game)).flush(json(game));
+      await settle();
+
+      expect(cells()).toHaveLength(9);
+    });
+
+    it('GE-2 Retry also resumes the bot\'s turn when it is the bot\'s', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true });
+      await openWithFailingLoad(game, 'server');
+
+      button('Retry')?.click();
+      await settle();
+      http.expectOne(getUrl(game)).flush(json(game));
+      await settle();
+
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), { status: 202, statusText: 'Accepted' });
+    });
+
+    it('GE-3 when the bot is not available the board stays, with a New game link and a working Restart', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true });
+      await openGame(game);
+
+      http.expectOne(post(game, 'bot-turn')).flush(problem('bot'), unavailable);
+      await settle();
+
+      expect(alerts()).toContain('The bot is not available right now. You can start a new game with another opponent.');
+      expect(cells()).toHaveLength(9);
+      expect(newGameLink()?.getAttribute('href')).toBe('/');
+      expect(button('Restart')).toBeDefined();
+      expectPlain(text());
+    });
+
+    it('GE-3 any other failure resuming the bot says it can\'t reach the bot, and Retry sends the resume again', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true });
+      await openGame(game);
+      http.expectOne(post(game, 'bot-turn')).flush(problem('bot'), serverError);
+      await settle();
+
+      expect(alerts()).toContain("Can't reach the bot right now. Try again.");
+      expectPlain(text());
+
+      button('Retry')?.click();
+      await settle();
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), { status: 202, statusText: 'Accepted' });
+      await settle();
+      expect(alerts()).toBe('');
+    });
+
+    it('GE-3 the bot message goes away when the bot\'s move arrives, or the player restarts', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true, version: 1 });
+      await openGame(game);
+      http.expectOne(post(game, 'bot-turn')).flush(problem('bot'), serverError);
+      await settle();
+      expect(alerts()).toContain("Can't reach the bot right now");
+
+      hub.push({ game: botGame('XO.......', { version: 2 }), usedFallback: false });
+      await settle();
+
+      expect(alerts()).toBe('');
+    });
+  });
+
+  describe('playing (GE-4 – GE-8)', () => {
+    it.each([
+      ['a server error', 'server'],
+      ['no network', 'network'],
+    ] as const)('GE-4 %s sending a move: the board is playable as before and the player is told', async (_name, how) => {
+      const game = friendGame();
+      await openGame(game);
+
+      cell(1, 1).click();
+      await settle();
+      const request = http.expectOne(post(game, 'moves'));
+      if (how === 'server') request.flush(problem('move'), serverError);
+      else failWithNetworkError(request);
+      await settle();
+
+      expect(alerts()).toContain("Couldn't send your move. Try again.");
+      expectPlain(text());
+      expect(cell(1, 1).getAttribute('aria-label')).toBe('Row 2, column 2, empty');
+      expect(cells().every((c) => playable(c))).toBe(true);
+    });
+
+    it('GE-4 the message goes away on the next successful move', async () => {
+      const game = friendGame();
+      await openGame(game);
+      cell(1, 1).click();
+      await settle();
+      http.expectOne(post(game, 'moves')).flush(problem('move'), serverError);
+      await settle();
+      expect(alerts()).toContain("Couldn't send your move");
+
+      await play(1, 1, { accepted: true, game: friendGame('....X....', { currentTurn: Marker.O, version: 1 }) }, game.id);
+
+      expect(alerts()).toBe('');
+    });
+
+    it('GE-5 a conflict refreshes the game quietly and says the move isn\'t possible', async () => {
+      const game = friendGame();
+      await openGame(game);
+
+      cell(0, 0).click();
+      await settle();
+      http.expectOne(post(game, 'moves')).flush(problem('conflict'), conflict);
+      await settle();
+      http.expectOne(getUrl(game)).flush(json(friendGame('.X.......', { currentTurn: Marker.O, version: 3 })));
+      await settle();
+
+      expect(alerts()).toContain("That move isn't possible. Try another cell.");
+      expect(cell(0, 1).getAttribute('aria-label')).toBe('Row 1, column 2, X');
+      expect(cells().every((c) => playable(c) || (c.getAttribute('aria-label') ?? '').endsWith('X'))).toBe(true);
+      expectPlain(text());
+    });
+
+    it('GE-5 if that refresh fails too, the player is told the move could not be sent', async () => {
+      const game = friendGame();
+      await openGame(game);
+      cell(0, 0).click();
+      await settle();
+      http.expectOne(post(game, 'moves')).flush(problem('conflict'), conflict);
+      await settle();
+
+      http.expectOne(getUrl(game)).flush(problem('server'), serverError);
+      await settle();
+
+      expect(alerts()).toContain("Couldn't send your move. Try again.");
+      expect(cells().every((c) => playable(c))).toBe(true);
+    });
+
+    it('GE-6 a failed restart leaves the game as it was, closes the confirmation and says so', async () => {
+      const game = friendGame('X...O....', { version: 2 });
+      await openGame(game);
+      button('Restart')?.click();
+      await settle();
+      button('Restart')?.click(); // confirm
+      await settle();
+
+      http.expectOne(post(game, 'restart')).flush(problem('restart'), serverError);
+      await settle();
+
+      expect(alerts()).toContain("Couldn't restart the game. Try again.");
+      expect(text()).not.toContain('Restart this game?');
+      expect(cell(0, 0).getAttribute('aria-label')).toBe('Row 1, column 1, X');
+      expectPlain(text());
+    });
+
+    it('GE-6 the restart message goes away on the next successful move', async () => {
+      const game = friendGame('X...O....', { version: 2 });
+      await openGame(game);
+      button('Restart')?.click();
+      await settle();
+      button('Restart')?.click();
+      await settle();
+      failWithNetworkError(http.expectOne(post(game, 'restart')));
+      await settle();
+      expect(alerts()).toContain("Couldn't restart the game");
+
+      await play(2, 2, { accepted: true, game: friendGame('X...O...X', { version: 3 }) }, game.id);
+
+      expect(alerts()).toBe('');
+    });
+
+    it.each([
+      ['a move', async (game: GameDto) => { cell(1, 1).click(); await settle(); http.expectOne(post(game, 'moves')).flush(problem('gone'), notFound); }],
+      ['a restart', async (game: GameDto) => { button('Restart')?.click(); await settle(); http.expectOne(post(game, 'restart')).flush(problem('gone'), notFound); }],
+    ])('GE-7 a 404 on %s switches to "We couldn\'t find this game."', async (_what, act) => {
+      const game = friendGame();
+      await openGame(game);
+
+      await act(game);
+      await settle();
+
+      expect(alerts()).toContain(notFoundText);
+      expect(cells()).toHaveLength(0);
+      expect(newGameLink()?.getAttribute('href')).toBe('/');
+      expectPlain(text());
+    });
+
+    it('GE-8 after a failure nothing is retried by itself and a double click still sends one request', async () => {
+      const game = friendGame();
+      await openGame(game);
+      cell(1, 1).click();
+      await settle();
+      http.expectOne(post(game, 'moves')).flush(problem('move'), serverError);
+      await settle();
+
+      expect(alerts()).toContain("Couldn't send your move");
+      http.expectNone(post(game, 'moves')); // nothing repeats by itself
+
+      cell(2, 2).click();
+      cell(2, 2).click();
+      await settle();
+      expect(http.match(post(game, 'moves'))).toHaveLength(1);
+    });
+  });
 });

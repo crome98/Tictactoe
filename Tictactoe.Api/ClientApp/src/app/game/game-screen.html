@@ -1,55 +1,71 @@
 <section class="panel glass">
-  <ul class="players">
-    @for (entry of players(); track entry.player.id) {
-      <li class="player" [class.current]="entry.current" [attr.aria-current]="entry.current ? 'true' : null">
-        {{ entry.player.displayName }} · {{ entry.player.marker }}
-        @if (entry.player.kind === 'Bot') {
-          <span class="badge">Bot</span>
-        }
-      </li>
-    }
-  </ul>
-
-  <p class="status" role="status">{{ statusText() }}</p>
-
-  @if (usedFallback()) {
-    <p class="note">The bot made a quick move this turn.</p>
-  }
-  @if (moveRejected()) {
-    <p class="error" role="alert">That move isn't possible. Try another cell.</p>
-  }
-
-  @if (game()) {
-    <div class="board" role="group" aria-label="Board">
-      @for (mark of game()!.cells; track $index) {
-        <button
-          type="button"
-          class="cell"
-          [class.winning]="isWinning($index)"
-          [attr.aria-label]="cellLabel($index)"
-          [attr.aria-disabled]="isPlayable($index) ? null : 'true'"
-          (click)="play($index)"
-        >
-          @if (mark !== 'None') {
-            <span class="mark" [class.mark-x]="mark === 'X'" [class.mark-o]="mark === 'O'" aria-hidden="true">{{ mark }}</span>
-          }
-        </button>
-      }
-    </div>
-  }
-
-  @if (confirmingRestart()) {
-    <div class="confirm">
-      <p class="confirm-text">Restart this game?</p>
-      <div class="actions">
-        <button type="button" class="primary" (click)="confirmRestart()" (keydown.escape)="keepPlaying()">Restart</button>
-        <button type="button" class="secondary keep-playing" (click)="keepPlaying()" (keydown.escape)="keepPlaying()">Keep playing</button>
-      </div>
-    </div>
-  } @else {
+  @if (loadState() === 'notFound') {
+    <p class="error" role="alert">We couldn't find this game.</p>
+    <a class="secondary" routerLink="/">New game</a>
+  } @else if (loadState() === 'cannotLoad') {
+    <p class="error" role="alert">Can't load the game right now. Check your connection and try again.</p>
     <div class="actions">
-      <button type="button" class="secondary restart" (click)="restart()">Restart</button>
+      <button type="button" class="primary" (click)="open()">Retry</button>
       <a class="secondary" routerLink="/">New game</a>
     </div>
+  } @else {
+    <ul class="players">
+      @for (entry of players(); track entry.player.id) {
+        <li class="player" [class.current]="entry.current" [attr.aria-current]="entry.current ? 'true' : null">
+          {{ entry.player.displayName }} · {{ entry.player.marker }}
+          @if (entry.player.kind === 'Bot') {
+            <span class="badge">Bot</span>
+          }
+        </li>
+      }
+    </ul>
+
+    <p class="status" role="status">{{ statusText() }}</p>
+
+    @if (usedFallback()) {
+      <p class="note">The bot made a quick move this turn.</p>
+    }
+    @if (noticeText()) {
+      <div class="notice">
+        <p class="error" role="alert">{{ noticeText() }}</p>
+        @if (notice() === 'botUnreachable') {
+          <button type="button" class="secondary" (click)="resumeBot()">Retry</button>
+        }
+      </div>
+    }
+
+    @if (game()) {
+      <div class="board" role="group" aria-label="Board">
+        @for (mark of game()!.cells; track $index) {
+          <button
+            type="button"
+            class="cell"
+            [class.winning]="isWinning($index)"
+            [attr.aria-label]="cellLabel($index)"
+            [attr.aria-disabled]="isPlayable($index) ? null : 'true'"
+            (click)="play($index)"
+          >
+            @if (mark !== 'None') {
+              <span class="mark" [class.mark-x]="mark === 'X'" [class.mark-o]="mark === 'O'" aria-hidden="true">{{ mark }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    @if (confirmingRestart()) {
+      <div class="confirm">
+        <p class="confirm-text">Restart this game?</p>
+        <div class="actions">
+          <button type="button" class="primary" (click)="confirmRestart()" (keydown.escape)="keepPlaying()">Restart</button>
+          <button type="button" class="secondary keep-playing" (click)="keepPlaying()" (keydown.escape)="keepPlaying()">Keep playing</button>
+        </div>
+      </div>
+    } @else {
+      <div class="actions">
+        <button type="button" class="secondary restart" (click)="restart()">Restart</button>
+        <a class="secondary" routerLink="/">New game</a>
+      </div>
+    }
   }
 </section>

@@ -12,6 +12,7 @@ export class SignalRGameHub extends GameHub {
   readonly updates = this.pushes.asObservable();
 
   async connect(): Promise<void> {
+    await this.close(); // a retry starts from a clean connection
     const connection = new HubConnectionBuilder().withUrl('/hubs/game').build();
     connection.on('GameUpdated', (update: GameUpdate) => this.pushes.next(update));
     await connection.start();

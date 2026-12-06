@@ -13,12 +13,22 @@ export class MockGameHub implements GameHub {
   readonly updates = this.pushes.asObservable();
 
   private gate: Promise<void> = Promise.resolve();
+  private connectFails = false;
 
   /** Makes joining wait until the returned function is called (to check what happens before the join is done). */
   holdJoin(): () => void {
     let release!: () => void;
     this.gate = new Promise<void>((resolve) => (release = resolve));
     return release;
+  }
+
+  /** The next connect attempts fail (the push channel can't be reached) until `connectWorks()`. */
+  failConnect(): void {
+    this.connectFails = true;
+  }
+
+  connectWorks(): void {
+    this.connectFails = false;
   }
 
   /** The server pushes a game to everyone who joined. */
@@ -28,7 +38,7 @@ export class MockGameHub implements GameHub {
 
   connect(): Promise<void> {
     this.calls.push('connect');
-    return Promise.resolve();
+    return this.connectFails ? Promise.reject(new Error('hub unreachable: internal detail')) : Promise.resolve();
   }
 
   async join(gameId: string): Promise<void> {

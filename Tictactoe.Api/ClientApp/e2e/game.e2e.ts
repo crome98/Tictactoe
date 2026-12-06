@@ -260,3 +260,143 @@ test.describe('look and feel (PL-18 – PL-21)', () => {
     });
   });
 });
+
+// docs/acceptance-criteria/GameErrors.md: failures in a real browser. A real unknown id gives a real 404; the other
+// failures are made by cutting the browser's requests (the real backend stays healthy).
+test.describe('when something goes wrong (GE-1 – GE-11)', () => {
+  const unknownId = '00000000-0000-4000-8000-000000000000';
+  const technical = /404|409|500|503|stack|exception|SignalR|Gemini|server|hub/i;
+
+  const alerts = (page: Page) => page.getByRole('alert');
+  const newGame = (page: Page) => page.getByRole('link', { name: 'New game' });
+  const retry = (page: Page) => page.getByRole('button', { name: 'Retry' });
+  const cannotLoad = "Can't load the game right now. Check your connection and try again.";
+
+  const gameGet = (id: string) => new RegExp(`/api/games/${id}$`);
+  const cut = (page: Page, url: RegExp, method: string) =>
+    page.route(url, (route) => (route.request().method() === method ? route.abort() : route.continue()));
+
+  test('GE-1 an unknown game says so plainly, with a New game link and nothing technical', async ({ page }) => {
+    await page.goto(`/game/${unknownId}`);
+
+    await expect(alerts(page)).toHaveText("We couldn't find this game.");
+    await expect(board(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Restart' })).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(technical);
+    await newGame(page).click();
+    await expect(page).toHaveURL('/');
+  });
+
+  test('GE-2 a failed load says it can\'t load and Retry opens the game once the connection is back', async ({ page, request }) => {
+    const game = await friend(request);
+    await cut(page, gameGet(game.id), 'GET');
+
+    await page.goto(`/game/${game.id}`);
+
+    await expect(alerts(page)).toHaveText(cannotLoad);
+    await expect(newGame(page)).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(technical);
+
+    await page.unroute(gameGet(game.id));
+    await retry(page).click();
+
+    await expect(board(page).getByRole('button')).toHaveCount(9);
+    await expect(alerts(page)).toHaveCount(0);
+  });
+
+  test('GE-4 a move that could not be sent says so and the board stays playable', async ({ page, request }) => {
+    const game = await friend(request);
+    await page.goto(`/game/${game.id}`);
+    await expect(board(page).getByRole('button')).toHaveCount(9);
+    const moves = new RegExp(`/api/games/${game.id}/moves$`);
+    await cut(page, moves, 'POST');
+
+    await cell(page, 2, 2).click();
+
+    await expect(alerts(page)).toHaveText("Couldn't send your move. Try again.");
+    await expect(cell(page, 2, 2)).toHaveAccessibleName('Row 2, column 2, empty');
+    await expect(cell(page, 2, 2)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('body')).not.toContainText(technical);
+
+    await page.unroute(moves);
+    await cell(page, 2, 2).click();
+    await expect(cell(page, 2, 2)).toHaveAccessibleName('Row 2, column 2, X');
+    await expect(alerts(page)).toHaveCount(0);
+  });
+
+  test('GE-6 a restart that fails leaves the game as it was and says so', async ({ page, request }) => {
+    const game = await friend(request);
+    await page.goto(`/game/${game.id}`);
+    await clickCells(page, [[1, 1], [2, 2]]);
+    await cut(page, new RegExp(`/api/games/${game.id}/restart$`), 'POST');
+
+    await restartButton(page).click();
+    await restartButton(page).click(); // confirm
+
+    await expect(alerts(page)).toHaveText("Couldn't restart the game. Try again.");
+    await expect(page.getByText('Restart this game?')).toHaveCount(0);
+    await expect(cell(page, 1, 1)).toHaveAccessibleName('Row 1, column 1, X');
+  });
+
+  test('GE-7 a game that disappears while playing switches to "We couldn\'t find this game."', async ({ page, request }) => {
+    const game = await friend(request);
+    await page.goto(`/game/${game.id}`);
+    await expect(board(page).getByRole('button')).toHaveCount(9);
+    await page.route(new RegExp(`/api/games/${game.id}/moves$`), (route) =>
+      route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{"title":"Not Found","status":404}' }),
+    );
+
+    await cell(page, 2, 2).click();
+
+    await expect(alerts(page)).toHaveText("We couldn't find this game.");
+    await expect(newGame(page)).toBeVisible();
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test.describe(`${scheme} theme`, () => {
+      test.use({ colorScheme: scheme });
+
+      test(`GE-10 no accessibility violations: not found, can't load, and a failure above the board (${scheme})`, async ({ page, request }) => {
+        const analyze = async () =>
+          (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map(
+            (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+          );
+
+        await page.goto(`/game/${unknownId}`);
+        await expect(alerts(page)).toHaveText("We couldn't find this game.");
+        expect(await analyze()).toEqual([]);
+
+        const game = await friend(request);
+        await cut(page, gameGet(game.id), 'GET');
+        await page.goto(`/game/${game.id}`);
+        await expect(alerts(page)).toHaveText(cannotLoad);
+        expect(await analyze()).toEqual([]);
+
+        await page.unroute(gameGet(game.id));
+        await retry(page).click();
+        await expect(board(page).getByRole('button')).toHaveCount(9);
+        await cut(page, new RegExp(`/api/games/${game.id}/moves$`), 'POST');
+        await cell(page, 1, 1).click();
+        await expect(alerts(page)).toContainText("Couldn't send your move");
+        expect(await analyze()).toEqual([]);
+      });
+    });
+  }
+
+  test.describe('phone', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('GE-11 nothing scrolls sideways and Retry and New game are touch-sized', async ({ page, request }) => {
+      const game = await friend(request);
+      await cut(page, gameGet(game.id), 'GET');
+      await page.goto(`/game/${game.id}`);
+      await expect(alerts(page)).toHaveText(cannotLoad);
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      for (const control of [retry(page), newGame(page)]) {
+        expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.5);
+      }
+    });
+  });
+});
