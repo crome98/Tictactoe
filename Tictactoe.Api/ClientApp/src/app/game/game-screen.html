@@ -22,9 +22,14 @@
 
     <p class="status" role="status">{{ statusText() }}</p>
 
-    @if (usedFallback()) {
-      <p class="note">The bot made a quick move this turn.</p>
-    }
+    <div class="notes" aria-live="polite">
+      @if (reconnecting()) {
+        <p class="note">Connection lost. Reconnecting…</p>
+      }
+      @if (usedFallback()) {
+        <p class="note">The bot made a quick move this turn.</p>
+      }
+    </div>
     @if (noticeText()) {
       <div class="notice">
         <p class="error" role="alert">{{ noticeText() }}</p>

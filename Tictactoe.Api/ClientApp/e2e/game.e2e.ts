@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
+import { APIRequestContext, expect, Locator, Page, test, WebSocketRoute } from '@playwright/test';
 
 // docs/acceptance-criteria/PlayingScreen.md: the playing screen in a real browser, against the real backend (and its real
 // push channel). No Gemini key is set (see playwright.config.ts), so these tests play Friend and Hard games only.
@@ -397,6 +397,121 @@ test.describe('when something goes wrong (GE-1 – GE-11)', () => {
       for (const control of [retry(page), newGame(page)]) {
         expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.5);
       }
+    });
+  });
+});
+
+// docs/acceptance-criteria/GameReconnect.md: a real connection is cut and later allowed again. The Api itself stays healthy,
+// so moves made over REST while the push channel is down really happen on the server.
+test.describe('when the connection is lost and regained (GR-1 – GR-11)', () => {
+  const lostNote = 'Connection lost. Reconnecting…';
+
+  /** Sits between the page and the push channel so a test can cut it, keep it down, and let it come back. */
+  async function controlPushChannel(page: Page) {
+    let allowed = true;
+    const open: WebSocketRoute[] = [];
+    await page.routeWebSocket(/\/hubs\/game/, (ws) => {
+      if (!allowed) {
+        void ws.close();
+        return;
+      }
+      const server = ws.connectToServer();
+      open.push(ws);
+      ws.onMessage((message) => server.send(message));
+      server.onMessage((message) => ws.send(message));
+      ws.onClose(() => void server.close());
+      server.onClose(() => void ws.close());
+    });
+    await page.route(/\/hubs\/game/, (route) => (allowed ? route.continue() : route.abort())); // negotiate and fallbacks too
+    return {
+      cut: async () => {
+        allowed = false;
+        for (const ws of open.splice(0)) await ws.close();
+      },
+      restore: () => {
+        allowed = true;
+      },
+    };
+  }
+
+  const note = (page: Page) => page.getByText(lostNote);
+
+  test('GR-1 / GR-2 / GR-3 the note appears when the connection is cut, play continues, and the note goes when it is back', async ({ page, request }) => {
+    const game = await friend(request);
+    const channel = await controlPushChannel(page);
+    await page.goto(`/game/${game.id}`);
+    await expect(board(page).getByRole('button')).toHaveCount(9);
+
+    await channel.cut();
+
+    await expect(note(page)).toBeVisible();
+    await expect(board(page).getByRole('button')).toHaveCount(9);
+    await expect(page.locator('body')).not.toContainText(/websocket|signalr|negotiate|http|error|exception/i);
+    await clickCells(page, [[2, 2]]); // REST still works
+    await expect(note(page)).toBeVisible();
+
+    channel.restore();
+
+    await expect(note(page)).toHaveCount(0, { timeout: 15_000 });
+    await expect(cell(page, 2, 2)).toHaveAccessibleName('Row 2, column 2, X');
+  });
+
+  test('GR-3 / GR-5 a bot move pushed while the connection was down is found again after reconnecting', async ({ page, request }) => {
+    const game = await hardBot(request);
+    const channel = await controlPushChannel(page);
+    await page.goto(`/game/${game.id}`);
+    await expect(status(page)).toHaveText('Your turn');
+    await channel.cut();
+    await expect(note(page)).toBeVisible();
+
+    await cell(page, 2, 2).click(); // the bot answers on the server; its push finds nobody listening
+
+    await expect(board(page).getByRole('button', { name: /, X$/ })).toHaveCount(1);
+    await channel.restore();
+
+    await expect(note(page)).toHaveCount(0, { timeout: 15_000 });
+    await expect(board(page).getByRole('button', { name: /, O$/ })).toHaveCount(1);
+    await expect(status(page)).toHaveText('Your turn');
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test.describe(`${scheme} theme`, () => {
+      test.use({ colorScheme: scheme });
+
+      test(`GR-10 no accessibility violations while reconnecting (${scheme})`, async ({ page, request }) => {
+        const game = await friend(request);
+        const channel = await controlPushChannel(page);
+        await page.goto(`/game/${game.id}`);
+        await expect(board(page).getByRole('button')).toHaveCount(9);
+        await channel.cut();
+        await expect(note(page)).toBeVisible();
+
+        const violations = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations.map(
+          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+        );
+
+        expect(violations).toEqual([]);
+      });
+    });
+  }
+
+  test.describe('phone', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('GR-10 / GR-11 nothing scrolls sideways and the board does not move when the note appears', async ({ page, request }) => {
+      const game = await friend(request);
+      const channel = await controlPushChannel(page);
+      await page.goto(`/game/${game.id}`);
+      await expect(board(page).getByRole('button')).toHaveCount(9);
+      const before = await cell(page, 2, 2).boundingBox();
+
+      await channel.cut();
+      await expect(note(page)).toBeVisible();
+
+      const after = await cell(page, 2, 2).boundingBox();
+      expect(after?.y).toBe(before?.y);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
     });
   });
 });

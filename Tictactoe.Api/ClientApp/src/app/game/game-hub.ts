@@ -14,6 +14,8 @@ export interface GameUpdate {
 export abstract class GameHub {
   /** Every game the server pushes to this connection. */
   abstract readonly updates: Observable<GameUpdate>;
+  /** Emits when a connection that was up is lost (GameReconnect.md). Not for a connection attempt that fails. */
+  abstract readonly dropped: Observable<void>;
   abstract connect(): Promise<void>;
   abstract join(gameId: string): Promise<void>;
   abstract leave(gameId: string): Promise<void>;

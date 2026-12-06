@@ -835,4 +835,328 @@ describe('Playing screen', () => {
       expect(http.match(post(game, 'moves'))).toHaveLength(1);
     });
   });
+
+  // ---- docs/acceptance-criteria/GameReconnect.md --------------------------------------------------------------------
+
+  describe('when the connection is lost and regained (GR-1 – GR-9)', () => {
+    const lostNote = 'Connection lost. Reconnecting…';
+    const accepted = { status: 202, statusText: 'Accepted' };
+
+    beforeEach(() => {
+      // Only timers are faked (the generated client reads replies with FileReader, which needs real macrotasks).
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+      vi.spyOn(Math, 'random').mockReturnValue(0); // no random shortening: the waits are the plain ones of GR-4
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+
+    /** Lets time pass, then lets replies be read and renders. */
+    async function pass(ms: number): Promise<void> {
+      await vi.advanceTimersByTimeAsync(ms);
+      await settle();
+    }
+
+    const noteElement = (): Element | undefined =>
+      [...page().querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').includes(lostNote));
+    const noteShown = (): boolean => text().includes(lostNote);
+
+    /** Opens the game, then the connection drops. */
+    async function openThenDrop(game: GameDto): Promise<void> {
+      await openGame(game);
+      hub.drop();
+      await settle();
+    }
+
+    /** Answers the recovery's load. */
+    async function answerRecovery(game: GameDto): Promise<void> {
+      http.expectOne(getUrl(game)).flush(json(game));
+      await settle();
+    }
+
+    it('GR-1 says in plain words that it is reconnecting, politely, and leaves the board as it was', async () => {
+      const game = friendGame('X...O....', { version: 2 });
+      await openThenDrop(game);
+
+      expect(noteShown()).toBe(true);
+      expect(noteElement()?.closest('[role="status"], [aria-live="polite"]')).not.toBeNull();
+      expect(alerts()).toBe('');
+      expect(names().filter((n) => n.endsWith(', X'))).toHaveLength(1);
+      expect(names().filter((n) => n.endsWith(', O'))).toHaveLength(1);
+      expectPlain(text());
+    });
+
+    it('GR-2 once the connection is back and the game is up to date, the note goes away and the new board shows', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true, version: 1 });
+      await openGame(game);
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), accepted);
+      await settle();
+      hub.drop();
+      await settle();
+      expect(status()).toContain('thinking');
+
+      await pass(500);
+      await answerRecovery(botGame('XO.......', { version: 2 })); // the bot moved while the connection was down
+
+      expect(noteShown()).toBe(false);
+      expect(cell(0, 1).getAttribute('aria-label')).toBe('Row 1, column 2, O');
+      expect(status()).toBe('Your turn');
+    });
+
+    it('GR-3 the player can still play on their own turn while reconnecting', async () => {
+      const game = friendGame();
+      await openThenDrop(game);
+
+      await play(1, 1, { accepted: true, game: friendGame('....X....', { currentTurn: Marker.O, version: 1 }) }, game.id);
+
+      expect(cell(1, 1).getAttribute('aria-label')).toBe('Row 2, column 2, X');
+      expect(noteShown()).toBe(true);
+    });
+
+    it('GR-3 Restart works while reconnecting', async () => {
+      const game = friendGame();
+      await openThenDrop(game);
+
+      button('Restart')?.click(); // nothing played yet: acts at once
+      await settle();
+      http.expectOne(post(game, 'restart')).flush(json(friendGame('.........', { version: 5 })));
+      await settle();
+
+      expect(noteShown()).toBe(true);
+      expect(names().every((n) => n.endsWith(', empty'))).toBe(true);
+    });
+
+    it('GR-3 in a bot game the status says the bot is thinking after the human\'s move, until recovery finds its move', async () => {
+      const game = botGame();
+      await openThenDrop(game);
+
+      await play(1, 1, { accepted: true, game: botGame('....X....', { currentTurn: Marker.O, isBotTurn: true, version: 1 }) }, game.id);
+      expect(status()).toContain('Unit Kestrel is thinking…');
+      expect(cells().every((c) => !playable(c))).toBe(true);
+
+      await pass(500);
+      await answerRecovery(botGame('O...X....', { version: 2 }));
+
+      expect(status()).toBe('Your turn');
+      expect(playable(cell(0, 1))).toBe(true);
+    });
+
+    it('GR-3 on the bot\'s turn nothing is playable while reconnecting', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true });
+      await openGame(game);
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), accepted);
+      await settle();
+      hub.drop();
+      await settle();
+
+      expect(noteShown()).toBe(true);
+      expect(cells().every((c) => !playable(c))).toBe(true);
+    });
+
+    it('GR-4 retries after 0.5 s, then 1, 2, 4 s, then every 5 s, and never gives up', async () => {
+      const game = friendGame();
+      await openGame(game);
+      hub.failConnect();
+      hub.drop();
+      await settle();
+      expect(hub.connects).toBe(1); // the one from opening
+
+      await pass(499);
+      expect(hub.connects).toBe(1);
+      await pass(1);
+      expect(hub.connects).toBe(2); // 0.5 s
+
+      await pass(999);
+      expect(hub.connects).toBe(2);
+      await pass(1);
+      expect(hub.connects).toBe(3); // + 1 s
+
+      await pass(2000);
+      expect(hub.connects).toBe(4); // + 2 s
+      await pass(4000);
+      expect(hub.connects).toBe(5); // + 4 s
+      await pass(5000);
+      expect(hub.connects).toBe(6); // + 5 s
+      await pass(5000);
+      expect(hub.connects).toBe(7); // + 5 s again
+      await pass(5 * 60 * 1000);
+      expect(hub.connects).toBeGreaterThan(7 + 50);
+      expect(noteShown()).toBe(true);
+    });
+
+    it('GR-4 the wait is only ever shortened by the random part, never lengthened', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99); // as much shortening as possible: about 0.4 s instead of 0.5 s
+      const game = friendGame();
+      await openGame(game);
+      hub.failConnect();
+      hub.drop();
+      await settle();
+
+      await pass(399);
+      expect(hub.connects).toBe(1); // never shorter than 80 % of the plain 500 ms
+      await pass(21);
+      expect(hub.connects).toBe(2); // a little earlier than the plain 500 ms
+    });
+
+    it('GR-4 the count starts again after a successful connection', async () => {
+      const game = friendGame();
+      await openGame(game);
+      hub.failConnect();
+      hub.drop();
+      await settle();
+      await pass(500); // attempt 1 fails
+      await pass(1000); // attempt 2 fails
+      hub.connectWorks();
+      await pass(2000); // attempt 3 works
+      await answerRecovery(game);
+      expect(noteShown()).toBe(false);
+
+      const before = hub.connects;
+      hub.drop();
+      await settle();
+      await pass(499);
+      expect(hub.connects).toBe(before);
+      await pass(1);
+      expect(hub.connects).toBe(before + 1); // starts from 0.5 s again
+    });
+
+    it('GR-5 recovers in order: join again, then load the game, then resume the bot\'s turn if it is the bot\'s', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true, version: 1 });
+      await openGame(game);
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), accepted);
+      await settle();
+      hub.drop();
+      await settle();
+      const release = hub.holdJoin();
+
+      await pass(500);
+      expect(hub.calls.slice(-2)).toEqual(['connect', `join:${game.id}`]);
+      http.expectNone(getUrl(game)); // not asked for until the join is done
+
+      release();
+      await settle();
+      await answerRecovery(game);
+
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), accepted);
+    });
+
+    it('GR-5 does not ask for a bot turn when the recovered game is on the human\'s turn', async () => {
+      const game = botGame('X...O....', { version: 2 });
+      await openThenDrop(game);
+
+      await pass(500);
+      await answerRecovery(game);
+
+      http.expectNone((r) => r.url.endsWith('/bot-turn'));
+    });
+
+    it('GR-6 a failed load keeps the note and is tried again with the same delays', async () => {
+      const game = friendGame();
+      await openThenDrop(game);
+      await pass(500);
+      http.expectOne(getUrl(game)).flush(problem('server'), serverError);
+      await settle();
+      expect(noteShown()).toBe(true);
+      expect(alerts()).toBe('');
+
+      await pass(999);
+      http.expectNone(getUrl(game));
+      await pass(1); // the second wait is 1 s
+      await answerRecovery(friendGame('X........', { currentTurn: Marker.O, version: 1 }));
+
+      expect(noteShown()).toBe(false);
+      expect(cell(0, 0).getAttribute('aria-label')).toBe('Row 1, column 1, X');
+    });
+
+    it('GR-6 a game that is gone switches to "We couldn\'t find this game."', async () => {
+      const game = friendGame();
+      await openThenDrop(game);
+      await pass(500);
+
+      http.expectOne(getUrl(game)).flush(problem('gone'), notFound);
+      await settle();
+
+      expect(alerts()).toContain(notFoundText);
+      expect(cells()).toHaveLength(0);
+    });
+
+    it('GR-6 a failed bot resume after recovery is told like an opening failure', async () => {
+      const game = botGame('X........', { currentTurn: Marker.O, isBotTurn: true, version: 1 });
+      await openGame(game);
+      http.expectOne(post(game, 'bot-turn')).flush(new Blob([]), accepted);
+      await settle();
+      hub.drop();
+      await settle();
+      await pass(500);
+      await answerRecovery(game);
+
+      http.expectOne(post(game, 'bot-turn')).flush(problem('bot'), unavailable);
+      await settle();
+
+      expect(alerts()).toContain('The bot is not available right now. You can start a new game with another opponent.');
+      expectPlain(text());
+    });
+
+    it('GR-7 a game that is older than the one already shown never replaces it', async () => {
+      const game = friendGame('X........', { currentTurn: Marker.O, version: 4 });
+      await openThenDrop(game);
+      await pass(500);
+      hub.push({ game: friendGame('XO.......', { version: 5 }), usedFallback: false }); // arrives before the load's answer
+      await settle();
+
+      await answerRecovery(friendGame('X........', { currentTurn: Marker.O, version: 4 }));
+
+      expect(cell(0, 1).getAttribute('aria-label')).toBe('Row 1, column 2, O');
+    });
+
+    it('GR-8 leaving the screen stops the attempts', async () => {
+      const game = friendGame();
+      await openGame(game);
+      hub.failConnect();
+      hub.drop();
+      await settle();
+      await pass(500);
+      const before = hub.connects;
+      expect(before).toBe(2); // an attempt was made, so the test below means something
+
+      await harness.navigateByUrl('/');
+      await settle();
+      await pass(60_000);
+
+      expect(hub.connects).toBe(before);
+      http.match((r) => r.url !== '/api/bots'); // the start screen asks for the bots; not under test here
+    });
+
+    it('GR-8 a recovery under way when the player leaves sends nothing more and shows nothing', async () => {
+      const game = friendGame();
+      await openThenDrop(game);
+      const release = hub.holdJoin();
+      await pass(500); // connected, join is still pending
+      expect(hub.calls.filter((c) => c === `join:${game.id}`)).toHaveLength(2); // the recovery is under way
+
+      await harness.navigateByUrl('/');
+      await settle();
+      release();
+      await settle();
+
+      http.expectNone(getUrl(game));
+      expect(text()).not.toContain(lostNote);
+    });
+
+    it('GR-9 a first connection that fails when opening is not retried by itself (the manual Retry of GE-2 applies)', async () => {
+      hub.failConnect();
+      const game = friendGame();
+      harness = await RouterTestingHarness.create(`/game/${game.id}`);
+      await settle();
+      expect(alerts()).toContain(cannotLoad);
+
+      await pass(60_000);
+
+      expect(hub.connects).toBe(1);
+      expect(alerts()).toContain(cannotLoad);
+      expect(button('Retry')).toBeDefined();
+    });
+  });
 });

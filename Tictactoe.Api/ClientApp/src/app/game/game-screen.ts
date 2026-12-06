@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiClient, GameDto, GameMode, GameStatus, Marker, PlayerDto, PlayerKind } from '../api/generated/api';
 import { GameHub, GameUpdate } from './game-hub';
+import { reconnectDelayMs } from './reconnect-delay';
 
 /** What the player is told when something went wrong (GameErrors.md). Plain words only: never why. */
 type Notice = 'rejected' | 'moveFailed' | 'restartFailed' | 'botUnavailable' | 'botUnreachable';
@@ -44,6 +45,9 @@ export class GameScreen {
   protected readonly notice = signal<Notice | undefined>(undefined);
   protected readonly usedFallback = signal(false);
   protected readonly confirmingRestart = signal(false);
+  protected readonly reconnecting = signal(false);
+  private left = false;
+  private droppedWhileRecovering = false;
 
   protected readonly players = computed<{ player: PlayerDto; current: boolean }[]>(() => {
     const game = this.game();
@@ -85,17 +89,14 @@ export class GameScreen {
 
   constructor() {
     this.hub.updates.pipe(takeUntilDestroyed()).subscribe((update) => this.onPush(update));
+    this.hub.dropped.pipe(takeUntilDestroyed()).subscribe(() => void this.onConnectionLost());
     void this.open();
 
-    let left = false;
     inject(DestroyRef).onDestroy(() => {
-      left = true;
+      this.left = true;
       void this.hub.leave(this.id).then(() => this.hub.close());
     });
-    this.isLeft = () => left;
   }
-
-  private isLeft: () => boolean = () => false;
 
   /** Connect, join the game's group, then load the game; resume the bot's turn if it is the bot's (PL-2, GE-2). */
   protected async open(): Promise<void> {
@@ -104,15 +105,48 @@ export class GameScreen {
     try {
       await this.hub.connect();
       await this.hub.join(this.id);
-      if (this.isLeft()) return;
+      if (this.left) return;
       game = await firstValueFrom(this.api.getGame(this.id));
     } catch (error) {
-      if (!this.isLeft()) this.loadState.set(statusOf(error) === 404 ? 'notFound' : 'cannotLoad');
+      if (!this.left) this.loadState.set(statusOf(error) === 404 ? 'notFound' : 'cannotLoad');
       return;
     }
     this.show(game);
     this.loadState.set('ready');
     if (game.isBotTurn) await this.resumeBot();
+  }
+
+  /** The connection was lost while the game was open: try again until it works, then catch up (GameReconnect.md). */
+  private async onConnectionLost(): Promise<void> {
+    if (this.loadState() !== 'ready') return;
+    if (this.reconnecting()) {
+      this.droppedWhileRecovering = true;
+      return;
+    }
+    this.reconnecting.set(true);
+    for (let attempt = 1; !this.left; attempt++) {
+      await new Promise<void>((resolve) => setTimeout(resolve, reconnectDelayMs(attempt)));
+      if (this.left) return;
+      try {
+        this.droppedWhileRecovering = false;
+        await this.hub.connect();
+        await this.hub.join(this.id);
+        if (this.left) return;
+        const game = await firstValueFrom(this.api.getGame(this.id));
+        if (this.left) return;
+        if (this.droppedWhileRecovering) continue; // lost again before we were done: start over
+        this.show(game);
+        this.reconnecting.set(false);
+        if (game.isBotTurn) await this.resumeBot();
+        return;
+      } catch (error) {
+        if (statusOf(error) === 404) {
+          this.reconnecting.set(false);
+          this.gameGone();
+          return;
+        }
+      }
+    }
   }
 
   /** Asks the Api to play the bot's turn again; its move arrives by push (GE-3). */

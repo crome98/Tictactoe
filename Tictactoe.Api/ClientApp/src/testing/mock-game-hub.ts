@@ -11,6 +11,8 @@ export class MockGameHub implements GameHub {
 
   private readonly pushes = new Subject<GameUpdate>();
   readonly updates = this.pushes.asObservable();
+  private readonly drops = new Subject<void>();
+  readonly dropped = this.drops.asObservable();
 
   private gate: Promise<void> = Promise.resolve();
   private connectFails = false;
@@ -29,6 +31,16 @@ export class MockGameHub implements GameHub {
 
   connectWorks(): void {
     this.connectFails = false;
+  }
+
+  /** The connection that was up is lost. */
+  drop(): void {
+    this.drops.next();
+  }
+
+  /** How many times the screen asked for a connection. */
+  get connects(): number {
+    return this.calls.filter((c) => c === 'connect').length;
   }
 
   /** The server pushes a game to everyone who joined. */

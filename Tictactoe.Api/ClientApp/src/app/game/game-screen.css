@@ -48,10 +48,18 @@
   text-align: center;
 }
 
+.notes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--space-6);
+}
+
 .note {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+  text-align: center;
 }
 
 .error {

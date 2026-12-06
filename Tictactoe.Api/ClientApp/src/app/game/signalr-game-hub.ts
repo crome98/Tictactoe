@@ -10,11 +10,20 @@ export class SignalRGameHub extends GameHub {
   private readonly pushes = new Subject<GameUpdate>();
 
   readonly updates = this.pushes.asObservable();
+  private readonly drops = new Subject<void>();
+  readonly dropped = this.drops.asObservable();
 
   async connect(): Promise<void> {
     await this.close(); // a retry starts from a clean connection
     const connection = new HubConnectionBuilder().withUrl('/hubs/game').build();
     connection.on('GameUpdated', (update: GameUpdate) => this.pushes.next(update));
+    // No automatic reconnect here: the screen decides when to try again and what to recover (GameReconnect.md).
+    connection.onclose(() => {
+      if (this.connection === connection) {
+        this.connection = undefined;
+        this.drops.next();
+      }
+    });
     await connection.start();
     this.connection = connection;
   }
