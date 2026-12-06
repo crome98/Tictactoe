@@ -8,60 +8,82 @@
     </div>
   }
 
-  <fieldset class="group">
-    <legend class="legend">Mode</legend>
-    <div class="options">
-      @for (option of modes; track option.value) {
-        <label class="option">
-          <input
-            type="radio"
-            name="mode"
-            class="radio"
-            [value]="option.value"
-            [checked]="mode() === option.value"
-            [disabled]="counting()"
-            (change)="chooseMode(option.value)"
-          />
-          <span class="option-text">{{ option.label }}</span>
-        </label>
+  @if (counting()) {
+    <div class="stage" aria-hidden="true">
+      @for (current of steps(); track current) {
+        <span class="step">{{ current }}</span>
       }
     </div>
-  </fieldset>
-
-  @if (mode() === GameMode.VsBot) {
-    <fieldset class="group">
-      <legend class="legend">Difficulty</legend>
-      <div class="options">
-        @for (level of difficulties; track level) {
-          <label class="option">
+  } @else {
+    <fieldset class="group cards">
+      <legend class="legend">Mode</legend>
+      <div class="card-row">
+        @for (option of modes; track option.value) {
+          <label class="card">
             <input
               type="radio"
-              name="difficulty"
-              class="radio"
-              [value]="level"
-              [checked]="difficulty() === level"
-              [disabled]="counting() || !isAvailable(level)"
-              (change)="chooseDifficulty(level)"
+              name="mode"
+              class="card-input"
+              [value]="option.value"
+              [checked]="mode() === option.value"
+              (change)="chooseMode(option.value)"
             />
-            <span class="option-text">{{ level }}</span>
-            @if (showUnavailableHint(level)) {
-              <span class="hint">Not available right now</span>
+            @if (option.value === GameMode.VsBot) {
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <rect x="4" y="8" width="16" height="11" rx="3" />
+                <path d="M12 8V4M9 13h.01M15 13h.01M9 16.5h6" />
+              </svg>
+            } @else {
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="3" />
+                <circle cx="17" cy="9" r="2.5" />
+                <path d="M2.5 20c.5-4 3-6 5.5-6s5 2 5.5 6M14 14.5c3 0 5.5 1.5 7 5.5" />
+              </svg>
             }
+            <span class="card-name">{{ option.label }}</span>
+            <span class="card-text">{{ option.text }}</span>
           </label>
         }
       </div>
     </fieldset>
-  }
 
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-  }
-
-  <button type="button" class="primary" [disabled]="!canStart()" (click)="start()">Start</button>
-
-  <div class="countdown" role="status">
-    @for (current of steps(); track current) {
-      <span class="step">{{ current }}</span>
+    @if (mode() === GameMode.VsBot) {
+      <fieldset class="group space">
+        <legend class="legend">Difficulty</legend>
+        <div class="segmented">
+          @for (level of difficulties; track level) {
+            <label class="segment">
+              <input
+                type="radio"
+                name="difficulty"
+                class="segment-input"
+                [value]="level"
+                [checked]="difficulty() === level"
+                [disabled]="!isAvailable(level)"
+                (change)="chooseDifficulty(level)"
+              />
+              <span>{{ level }}</span>
+            </label>
+          }
+        </div>
+        <p class="hint">
+          @for (level of difficulties; track level) {
+            @if (showUnavailableHint(level)) {
+              <span>{{ level }}: Not available right now</span>
+            }
+          }
+        </p>
+      </fieldset>
+    } @else {
+      <p class="space message">{{ mode() === GameMode.VsFriend ? friendLine : noChoiceLine }}</p>
     }
-  </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="button" class="primary" [disabled]="!canStart()" (click)="start()">Start</button>
+  }
+
+  <div class="sr-only" role="status">{{ step() }}</div>
 </section>

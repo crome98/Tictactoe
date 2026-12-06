@@ -5,6 +5,8 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background-color: var(--color-background);
   background-image: var(--gradient-background);
   background-attachment: fixed;
@@ -12,6 +14,13 @@ body {
   font-family: var(--font-family);
   font-size: var(--font-size-md);
   transition: background-color var(--duration-normal);
+}
+
+/* Phones: a quick second tap is a second press, not a zoom (MB-3). */
+button,
+a,
+label {
+  touch-action: manipulation;
 }
 
 /* Liquid glass: any panel gets the look by adding this class (TH-7). */

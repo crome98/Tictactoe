@@ -17,6 +17,7 @@
   --glacier-gold-600: #c99a35;
   --glacier-gold-800: #6b4e0f;
   --glacier-red-500: #d9604f;
+  --glacier-white: #fff;
 
   /* Glass: translucent surfaces, edges and shadows (themes pick the light or dark set) */
   --glacier-glass-light: rgb(255 255 255 / 0.55);
@@ -25,6 +26,12 @@
   --glacier-glass-dark: rgb(27 44 75 / 0.45);
   --glacier-glass-edge-dark: rgb(185 207 233 / 0.18);
   --glacier-shadow-dark: 0 0.5rem 2rem rgb(0 0 0 / 0.45);
+
+  /* Controls: a clear edge (3:1 against the panel, WCAG 1.4.11) and a fill; the selected state's tint */
+  --glacier-control-fill-dark: rgb(11 20 38 / 0.6);
+  --glacier-control-edge-dark: rgb(185 207 233 / 0.55);
+  --glacier-selected-light: #fbf3df;
+  --glacier-selected-dark: rgb(226 182 89 / 0.14);
 
   /* Winning cells: a stronger tint of gold (themes pick one) */
   --glacier-highlight-light: rgb(201 154 53 / 0.3);
@@ -59,9 +66,15 @@
   /* Effects */
   --blur-glass: 1.25rem;
   --border-width: 1px;
+  --border-width-control: 2px;
+  --border-width-selected: 3px;
   --focus-ring-width: 2px;
   --size-touch: 2.75rem;
   --size-board-max: 22rem;
+  --size-cards: 7.5rem;
+  --size-choice-space: 8rem;
+  --size-chrome: 14rem;
+  --size-icon: 1.75rem;
   --content-max-width: 40rem;
   --duration-fast: 150ms;
   --duration-normal: 300ms;

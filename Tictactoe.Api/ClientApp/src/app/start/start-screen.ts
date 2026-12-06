@@ -15,7 +15,7 @@ const SERVICE_UNAVAILABLE = 503;
 
 /**
  * The new-game panel: mode, difficulty (bot only), a 3-2-1-Go countdown and the game being created at Start.
- * Acceptance criteria: docs/acceptance-criteria/StartScreen.md. The player never sees technical details (SS-9).
+ * Acceptance criteria: docs/acceptance-criteria/StartScreen.md and NewGameRedesign.md. The player never sees technical details (SS-9).
  */
 @Component({
   selector: 'app-start-screen',
@@ -29,9 +29,11 @@ export class StartScreen {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly modes = [
-    { value: GameMode.VsFriend, label: 'Friend' },
-    { value: GameMode.VsBot, label: 'Bot' },
+    { value: GameMode.VsFriend, label: 'Friend', text: 'Take turns on this screen.' },
+    { value: GameMode.VsBot, label: 'Bot', text: 'Play with the bot.' },
   ];
+  protected readonly noChoiceLine = 'Choose who you want to play against.';
+  protected readonly friendLine = 'Enjoy a good time with your friend!';
   protected readonly difficulties = [Difficulty.Normal, Difficulty.Hard];
   protected readonly GameMode = GameMode;
 

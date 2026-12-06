@@ -75,8 +75,8 @@ test.describe('starting (SS-6 – SS-8)', () => {
 
     await startButton(page).click();
     await expect(countdown(page)).toHaveText('3');
-    await expect(startButton(page)).toBeDisabled();
-    await expect(radio(page, 'Friend')).toBeDisabled();
+    await expect(startButton(page)).toHaveCount(0); // the countdown replaces the choices (NG-4)
+    await expect(radio(page, 'Friend')).toHaveCount(0);
     await expect(countdown(page)).toHaveText('Go', { timeout: 10_000 });
     await expect(page).toHaveURL(gameUrl, { timeout: 10_000 });
 

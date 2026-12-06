@@ -225,16 +225,15 @@ describe('Start screen', () => {
 
   // ---- SS-6, SS-7, SS-8: starting ---------------------------------------------------------------------------------
 
-  it('SS-6 the countdown shows 3, 2, 1, Go one second apart and locks the panel meanwhile', async () => {
+  it('SS-6 / NG-4 the countdown shows 3, 2, 1, Go one second apart and replaces the choices meanwhile', async () => {
     await openStartScreen();
     await choose('Mode', 'Friend');
     expect(countdown()).toBe('');
 
     await pressStart();
     expect(countdown()).toBe('3');
-    expect(start()?.disabled).toBe(true);
-    expect(option('Mode', 'Friend')?.disabled).toBe(true);
-    expect(option('Mode', 'Bot')?.disabled).toBe(true);
+    expect(start()).toBeUndefined(); // the choices and Start are replaced by the countdown (NG-4)
+    expect(group('Mode')).toBeUndefined();
 
     await settle(1000);
     expect(countdown()).toBe('2');
@@ -242,7 +241,7 @@ describe('Start screen', () => {
     expect(countdown()).toBe('1');
     await settle(1000);
     expect(countdown()).toBe('Go');
-    expect(start()?.disabled).toBe(true);
+    expect(start()).toBeUndefined();
     createRequests().forEach((r) => r.flush(json(aGame()), created)); // the game request was made at Start (SS-7)
   });
 
@@ -316,6 +315,80 @@ describe('Start screen', () => {
 
     expect(text()).toContain('Loading game');
     http.expectOne('/api/games/abc-42');
+  });
+
+  // ---- docs/acceptance-criteria/NewGameRedesign.md (NG-1, NG-2, NG-4) ---------------------------------------------
+
+  const friendLine = 'Enjoy a good time with your friend!';
+  const noChoiceLine = 'Choose who you want to play against.';
+
+  it('NG-1 the mode is two cards, each with a short description', async () => {
+    await openStartScreen();
+
+    expect(option('Mode', 'Friend')?.type).toBe('radio');
+    expect(option('Mode', 'Bot')?.type).toBe('radio');
+    expect(group('Mode')?.textContent).toContain('Take turns on this screen.');
+    expect(group('Mode')?.textContent).toContain('Play with the bot.');
+  });
+
+  it('NG-2 before a choice the space under the cards says to choose, with no difficulty controls', async () => {
+    await openStartScreen();
+
+    expect(text()).toContain(noChoiceLine);
+    expect(text()).not.toContain(friendLine);
+    expect(group('Difficulty')).toBeUndefined();
+  });
+
+  it('NG-2 for Friend the space shows a friendly line and no difficulty at all', async () => {
+    await openStartScreen();
+
+    await choose('Mode', 'Friend');
+
+    expect(text()).toContain(friendLine);
+    expect(text()).not.toContain(noChoiceLine);
+    expect(group('Difficulty')).toBeUndefined();
+    expect(option('Difficulty', 'Normal')).toBeUndefined();
+  });
+
+  it('NG-2 for Bot the space shows the difficulty and neither friendly line', async () => {
+    await openStartScreen();
+
+    await choose('Mode', 'Bot');
+
+    expect(option('Difficulty', 'Normal')).toBeDefined();
+    expect(option('Difficulty', 'Hard')).toBeDefined();
+    expect(text()).not.toContain(friendLine);
+    expect(text()).not.toContain(noChoiceLine);
+  });
+
+  it('NG-2 going Bot, Hard, Friend, Bot again shows the difficulty unchosen', async () => {
+    await openStartScreen();
+    await choose('Mode', 'Bot');
+    await choose('Difficulty', 'Hard');
+    expect(option('Difficulty', 'Hard')?.checked).toBe(true);
+
+    await choose('Mode', 'Friend');
+    expect(text()).toContain(friendLine);
+    await choose('Mode', 'Bot');
+
+    expect(option('Difficulty', 'Hard')?.checked).toBe(false);
+    expect(option('Difficulty', 'Normal')?.checked).toBe(false);
+    expect(start()?.disabled).toBe(true);
+  });
+
+  it('NG-4 when creating the game fails the choices come back as they were', async () => {
+    await openStartScreen();
+    await choose('Mode', 'Bot');
+    await choose('Difficulty', 'Hard');
+    await pressStart();
+    expect(group('Mode')).toBeUndefined();
+
+    expectOneCreate().flush(json({ title: 'boom' }), { status: 500, statusText: 'Server Error' });
+    await settle();
+
+    expect(option('Mode', 'Bot')?.checked).toBe(true);
+    expect(option('Difficulty', 'Hard')?.checked).toBe(true);
+    expect(start()?.disabled).toBe(false);
   });
 
   // ---- SS-9: when creating the game fails -------------------------------------------------------------------------

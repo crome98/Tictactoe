@@ -1,6 +1,6 @@
 # Glacier theme and app shell — acceptance criteria
 
-**Status:** agreed and implemented (2026-12-02)
+**Status:** agreed and implemented (2026-12-02); TH-13 is a draft (2026-12-06); TH-14 implemented (2026-12-06, see NewGameRedesign.md)
 **Requirements:** U1 (liquid-glass, futuristic look), U2 (dark and light, following the OS, with a toggle), U3 (palette "Glacier": navy, ice, gold), U7 (works on a phone). Style sample: https://claude.ai/artifact/Xex8QabLeycJbhxQDsKXbw
 **Tested in:** Vitest for the toggle's behaviour (DOM in, DOM out), Playwright (real browser, real CSS) for everything that needs real styles: OS theme, contrast, reduced motion, phone width. The look itself (how glass feels) is checked by eye, not by a test.
 
@@ -23,6 +23,11 @@
 - **TH-10** When the user prefers reduced motion, the theme change and all transitions are instant (no animated transitions).
   *Tested in the browser: with reduced motion emulated, the computed transition duration is 0.*
 
+- **TH-13** When the user prefers **reduced transparency** (the operating system setting "reduce transparency", the other half of U4), every glass surface is solid: no background blur and an opaque background taken from the theme's surface color, in both themes. This covers the glass panels (`.glass`: the start panel, the game panel, the header) and the translucent board cells, on every screen. The thin border, the shadow and the layout stay as they are, and text stays readable (TH-8 still holds). Without the setting nothing changes (TH-7).
+  *Tested in the browser (Chromium): with the setting emulated through the DevTools protocol (Playwright has no option for it), the start panel and the game panel have no `backdrop-filter` and a fully opaque background, a board cell too; without it they stay translucent and blurred; the automated accessibility check passes in both themes with the setting on.*
+
+- **TH-14** *Control edges:* in both themes the edge of every control (cards, segmented options, board cells, buttons, player chips, the theme toggle) is at least 3:1 against the panel behind it. Full text and tests in `NewGameRedesign.md`; new theme tokens `--color-control-edge`, `--color-control-fill`, `--color-selected-fill`.
+
 ## Layout (the shell)
 
 - **TH-11** The app shell is a header (title "Tic-tac-toe" as the page's single `h1`, toggle on the right) above a main area that holds the routed screen.
@@ -30,6 +35,7 @@
 
 ## Deliberately not required
 
+- Forced colors / high-contrast mode: not in this slice.
 - A third "system" option in the toggle: two states (light, dark) were chosen. The first visit follows the OS, one click picks the other theme, and the choice stays.
 - Preventing a one-frame flash of the OS theme before a stored override is applied.
 - Game screens, the board, animations beyond transitions: later slices.

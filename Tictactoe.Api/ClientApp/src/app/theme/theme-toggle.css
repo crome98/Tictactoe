@@ -6,9 +6,9 @@
   width: var(--size-touch);
   height: var(--size-touch);
   padding: 0;
-  border-width: var(--border-width);
+  border-width: var(--border-width-control);
   border-style: solid;
-  border-color: var(--color-glass-border);
+  border-color: var(--color-control-edge);
   border-radius: 50%;
   background: transparent;
   color: var(--color-text);

@@ -1,6 +1,6 @@
 # Start screen (new-game panel) — acceptance criteria
 
-**Status:** agreed and implemented (2026-12-02; decisions: create at Start in parallel, no preselection)
+**Status:** agreed and implemented (2026-12-02; layout and the choice controls replaced by `NewGameRedesign.md` on 2026-12-06; decisions: create at Start in parallel, no preselection)
 **Requirements:** U3 (flow: mode first, then difficulty for VsBot only, then a "3, 2, 1, Go" countdown before the board), U7 (a Start button on the new-game panel starts the countdown and is disabled while it runs), U4 (animation welcome, reduced motion respected), R9 (Normal is unavailable without a Gemini key; the screen knows before the player presses Start, via `GET /api/bots`).
 **Tested in:** Vitest component tests (HTTP stubbed with Angular's `HttpTestingController`, time with fake timers) and Playwright against the real backend. Tests only look at what the user sees and does and at the HTTP requests sent; the countdown is checked by waiting, never by reading component state.
 

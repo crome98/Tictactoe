@@ -1,4 +1,5 @@
 .panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -18,61 +19,157 @@
 }
 
 .legend {
+  height: calc(var(--font-size-sm) * 1.5);
   margin-bottom: var(--space-2);
   padding: 0;
+  line-height: 1.5;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
-.options {
-  display: flex;
-  flex-wrap: wrap;
+/* ---- the mode cards (NG-1) ---- */
+
+.card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
 
-.option {
+.card {
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-height: var(--size-touch);
-  padding: var(--space-2) var(--space-4);
-  border-width: var(--border-width);
+  flex-direction: column;
+  gap: var(--space-1);
+  height: var(--size-cards);
+  padding: var(--space-3);
+  border-width: var(--border-width-control);
   border-style: solid;
-  border-color: var(--color-glass-border);
+  border-color: var(--color-control-edge);
   border-radius: var(--radius-md);
+  background: var(--color-control-fill);
   cursor: pointer;
-  transition: background-color var(--duration-fast);
 }
 
-.option:has(.radio:checked) {
+.card:has(.card-input:checked) {
+  /* A thicker edge and a check mark: the choice is not told by color alone. The padding makes up for the thicker edge. */
+  padding: calc(var(--space-3) - var(--border-width-selected) + var(--border-width-control));
+  border-width: var(--border-width-selected);
   border-color: var(--color-accent);
-  background: var(--color-surface);
+  background: var(--color-selected-fill);
 }
 
-.option:has(.radio:disabled) {
-  cursor: not-allowed;
-  color: var(--color-text-muted);
+.card:has(.card-input:checked)::after {
+  content: '✓';
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-3);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
 }
 
-.option:has(.radio:focus-visible) {
+.card:has(.card-input:focus-visible) {
   outline-width: var(--focus-ring-width);
   outline-style: solid;
   outline-color: var(--color-accent);
   outline-offset: var(--space-1);
 }
 
-.radio {
-  accent-color: var(--color-accent);
+.card-input,
+.segment-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
 }
 
-.hint {
-  flex-basis: 100%;
+.card-icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  color: var(--color-accent);
+}
+
+.card-name {
+  font-weight: var(--font-weight-bold);
+}
+
+.card-text {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/* ---- the space under the cards: always the same height (NG-2) ---- */
+
+.space {
+  box-sizing: border-box;
+  height: var(--size-choice-space);
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.segmented {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.segment {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  height: var(--size-touch);
+  border-width: var(--border-width-control);
+  border-style: solid;
+  border-color: var(--color-control-edge);
+  border-radius: var(--radius-md);
+  background: var(--color-control-fill);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.segment:has(.segment-input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-background);
+}
+
+.segment:has(.segment-input:disabled) {
+  border-style: dashed;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.segment:has(.segment-input:focus-visible) {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--color-accent);
+  outline-offset: var(--space-1);
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  height: calc(var(--font-size-sm) * 1.5);
+  margin: var(--space-2) 0 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---- messages and buttons ---- */
 
 .notice {
   display: flex;
@@ -103,15 +200,16 @@
 }
 
 .primary {
+  width: 100%;
   border-width: 0;
   background: var(--color-accent);
   color: var(--color-background);
 }
 
 .secondary {
-  border-width: var(--border-width);
+  border-width: var(--border-width-control);
   border-style: solid;
-  border-color: var(--color-glass-border);
+  border-color: var(--color-control-edge);
   background: transparent;
   color: var(--color-text);
 }
@@ -130,11 +228,15 @@
   outline-offset: var(--space-1);
 }
 
-.countdown {
+/* ---- the countdown takes the place of the choices, in a box of the same height (NG-4) ---- */
+
+.stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(var(--font-size-countdown) * 1.2);
+  min-height: calc(
+    var(--font-size-sm) * 1.5 + var(--space-2) + var(--size-cards) + var(--size-choice-space) + var(--size-touch) + 2 * var(--space-6)
+  );
   font-size: var(--font-size-countdown);
   font-weight: var(--font-weight-bold);
   color: var(--color-accent);
@@ -154,4 +256,14 @@
     opacity: 1;
     transform: scale(1);
   }
+}
+
+/* The countdown is announced politely; the big number is for the eyes. */
+.sr-only {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

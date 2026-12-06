@@ -6,6 +6,54 @@
   padding: var(--space-6);
 }
 
+/* Portrait: one column (info, board, buttons). Landscape on a short screen: the board on one side, the rest on the other (MB-4). */
+.game {
+  display: grid;
+  grid-template-areas:
+    'info'
+    'board'
+    'controls';
+  justify-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.controls {
+  grid-area: controls;
+}
+
+/* stylelint-disable-next-line unit-disallowed-list -- a media query cannot use a design token */
+@media (orientation: landscape) and (height <= 32rem) {
+  .game {
+    grid-template-areas:
+      'board info'
+      'board controls';
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: var(--space-6);
+  }
+
+  .panel {
+    padding: var(--space-4);
+  }
+
+  .info {
+    gap: var(--space-2);
+  }
+
+  .board {
+    width: calc(100dvh - var(--size-chrome));
+  }
+}
+
 .players {
   display: flex;
   flex-wrap: wrap;
@@ -18,9 +66,9 @@
 
 .player {
   padding: var(--space-2) var(--space-4);
-  border-width: var(--border-width);
+  border-width: var(--border-width-control);
   border-style: solid;
-  border-color: var(--color-glass-border);
+  border-color: var(--color-control-edge);
   border-radius: var(--radius-md);
   overflow-wrap: anywhere;
   color: var(--color-text-muted);
@@ -79,9 +127,11 @@
 .board {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-area: board;
   gap: var(--space-2);
-  width: 100%;
-  max-width: var(--size-board-max);
+
+  /* As large as the space allows, never larger than the smaller of its width and the height left on the screen (MB-4). */
+  width: min(100%, var(--size-board-max), calc(100dvh - var(--size-chrome)));
 }
 
 .cell {
@@ -92,11 +142,11 @@
   aspect-ratio: 1;
   min-height: var(--size-touch);
   padding: 0;
-  border-width: var(--border-width);
+  border-width: var(--border-width-control);
   border-style: solid;
-  border-color: var(--color-glass-border);
+  border-color: var(--color-control-edge);
   border-radius: var(--radius-md);
-  background: var(--color-glass);
+  background: var(--color-control-fill);
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
@@ -191,9 +241,9 @@
 }
 
 .secondary {
-  border-width: var(--border-width);
+  border-width: var(--border-width-control);
   border-style: solid;
-  border-color: var(--color-glass-border);
+  border-color: var(--color-control-edge);
   background: transparent;
   color: var(--color-text);
 }
