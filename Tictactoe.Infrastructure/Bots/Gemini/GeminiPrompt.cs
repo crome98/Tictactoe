@@ -10,7 +10,22 @@ internal static class GeminiPrompt
     public static string Build(BotTurnContext context)
     {
         var text = new StringBuilder();
-        text.AppendLine($"You play {context.BotMarker} in tic-tac-toe on a {Board.Size}x{Board.Size} board. Choose your next move.");
+
+        // 1. The rules (GM-15, GM-18): fixed information first, in generic words, with no advice and no hints about this board.
+        text.AppendLine(
+            $"Tic-tac-toe is played on a {Board.Size}x{Board.Size} board. " +
+            "The two players take turns placing their own marker on an empty cell. X moves first. " +
+            "A player wins when their marker fills a whole row, a whole column or a whole diagonal. " +
+            "If the board is full and nobody has won, the game is a draw. " +
+            "The game ends at once when someone wins or the board is full.");
+
+        // 2. The goal (GM-17).
+        text.AppendLine();
+        text.AppendLine("Your goal: win. If you cannot win, avoid losing. Otherwise aim for a draw.");
+
+        // 3. The current game: this turn's facts (GM-16, GM-6).
+        text.AppendLine();
+        text.AppendLine($"Now the current game. You play {context.BotMarker}. Your opponent plays {context.BotMarker.Opponent()}.");
         text.AppendLine("Rows and columns count from 0. The board, top row first (. = empty):");
         for (var row = 0; row < Board.Size; row++)
         {
@@ -23,6 +38,8 @@ internal static class GeminiPrompt
         foreach (var rejected in context.PreviousRejections)
             text.AppendLine($"{Format(rejected.Position)} was rejected: {Describe(rejected.Reason)}. Do not choose it again.");
 
+        // 4. The request (GM-19).
+        text.AppendLine();
         text.Append("Answer with the row and col of one legal move.");
         return text.ToString();
     }

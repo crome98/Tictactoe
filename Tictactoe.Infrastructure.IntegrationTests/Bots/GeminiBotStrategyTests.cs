@@ -151,6 +151,136 @@ public class GeminiBotStrategyTests
         Assert.Contains("(3,5) was rejected: out of bounds", input);
     }
 
+    // ---- A prompt that teaches the game (GM-15 – GM-20) ----
+
+    private async Task<string> PromptFor(BotTurnContext context)
+    {
+        _http.RepliesWith(HttpStatusCode.OK, Completed("""{"row": 1, "col": 0}"""));
+        await Gemini().ChooseMoveAsync(context);
+        return SentInput();
+    }
+
+    private static int At(string input, string text)
+    {
+        var index = input.IndexOf(text, StringComparison.OrdinalIgnoreCase);
+        Assert.True(index >= 0, $"The prompt should contain \"{text}\" but does not:\n{input}");
+        return index;
+    }
+
+    [Fact]
+    public async Task GM15_the_prompt_states_the_rules_of_the_game_in_generic_words()
+    {
+        var input = await PromptFor(Context());
+
+        Assert.Contains("3x3", input);                              // the board size, as before
+        Assert.Contains("take turns", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("X moves first", input);
+        Assert.Contains("wins when", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("whole row", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("whole column", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("whole diagonal", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("draw", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("board is full", input, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ends", input, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GM15_the_rules_name_no_fixed_numbers_of_markers()
+    {
+        var input = await PromptFor(Context());
+
+        Assert.DoesNotContain("three", input, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("3 in a", input, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("3 markers", input, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(Marker.O, "You play O", "Your opponent plays X")]
+    [InlineData(Marker.X, "You play X", "Your opponent plays O")]
+    public async Task GM16_the_prompt_says_which_marker_the_bot_plays_and_which_the_opponent_plays(Marker bot, string you, string opponent)
+    {
+        var input = await PromptFor(new BotTurnContext(SomeBoard, bot, SomeBoard.EmptyPositions(), []));
+
+        Assert.Contains(you, input);
+        Assert.Contains(opponent, input);
+    }
+
+    [Fact]
+    public async Task GM17_the_prompt_states_the_goal_win_then_do_not_lose_then_draw()
+    {
+        var input = await PromptFor(Context());
+
+        var goal = At(input, "Your goal");
+        Assert.True(At(input, "win") > 0);
+        Assert.True(input.IndexOf("avoid losing", goal, StringComparison.OrdinalIgnoreCase) > goal, "the goal should say to avoid losing");
+        Assert.True(input.IndexOf("draw", goal, StringComparison.OrdinalIgnoreCase) > input.IndexOf("avoid losing", goal, StringComparison.OrdinalIgnoreCase),
+            "a draw comes after not losing");
+    }
+
+    [Fact]
+    public async Task GM18_the_rules_come_first_then_the_goal_then_the_current_game_then_the_request()
+    {
+        var input = await PromptFor(Context(new RejectedAttempt(new Position(1, 1), MoveRejection.CellOccupied)));
+
+        var order = new[]
+        {
+            At(input, "3x3"),                    // the rules start with the board size
+            At(input, "wins when"),
+            At(input, "Your goal"),
+            At(input, "You play O"),             // the current game
+            At(input, "Your opponent plays X"),
+            At(input, "X . O"),                  // the board
+            At(input, "Legal moves"),
+            At(input, "was rejected"),           // this turn's rejections belong to the current game
+            At(input, "Answer with"),            // the request
+        };
+
+        Assert.Equal(order.OrderBy(i => i), order);
+    }
+
+    [Fact]
+    public async Task GM19_the_prompt_still_ends_by_asking_for_the_row_and_col_of_one_legal_move()
+    {
+        var input = await PromptFor(Context());
+
+        Assert.EndsWith("Answer with the row and col of one legal move.", input);
+        Assert.Contains("Legal moves", input);
+        Assert.Contains("from 0", input);
+    }
+
+    [Fact]
+    public async Task GM18_the_prompt_gives_no_advice_and_no_hints_about_this_board()
+    {
+        // X can win at (2,2) here, and O (the bot) would have to block it: the prompt must not say so.
+        var input = await PromptFor(Context());
+
+        foreach (var advice in new[] { "block", "threat", "you can win", "winning move", "centre", "center", "corner", "strategy", "tips", "should" })
+            Assert.DoesNotContain(advice, input, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GM20_the_prompt_stays_short()
+    {
+        var input = await PromptFor(Context(
+            new RejectedAttempt(new Position(1, 1), MoveRejection.CellOccupied),
+            new RejectedAttempt(new Position(3, 5), MoveRejection.OutOfBounds)));
+
+        Assert.True(input.Length < 1500, $"The prompt has {input.Length} characters.");
+    }
+
+    [Fact]
+    public async Task GM19_the_longer_prompt_still_never_contains_the_key_or_anything_from_earlier_calls()
+    {
+        var gemini = Gemini();
+        _http.RepliesWith(HttpStatusCode.OK, Completed("""{"row": 1, "col": 1}"""));
+        await gemini.ChooseMoveAsync(Context(new RejectedAttempt(new Position(1, 1), MoveRejection.CellOccupied)));
+        await gemini.ChooseMoveAsync(Context());
+
+        var second = JsonDocument.Parse(_http.Requests.Last().Body).RootElement.GetProperty("input").GetString()!;
+        Assert.DoesNotContain(Key, second);
+        Assert.DoesNotContain("rejected", second, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task GM7_each_request_stands_alone_and_is_not_stored_by_gemini()
     {
